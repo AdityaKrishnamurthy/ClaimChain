@@ -6,7 +6,7 @@ import { DemoControls } from "@/components/demo-controls";
 import { InputStage, validateInputLocally } from "@/components/input-stage";
 import { ResearchProgress, RunSummary } from "@/components/research-panel";
 import { StageStepper } from "@/components/stage-stepper";
-import { ClientApiError, extractClaimsRequest, searchClaimRequest } from "@/lib/client/api";
+import { assessClaimRequest, ClientApiError, extractClaimsRequest, searchClaimRequest } from "@/lib/client/api";
 import { type ClaimRun, summarizeRuns } from "@/lib/client/run-state";
 import type { Simulation } from "@/lib/providers/search";
 import type { Claim } from "@/lib/schemas/claim";
@@ -48,7 +48,14 @@ export function ClaimChainApp({ mode }: { mode: string }) {
           });
           return;
         }
-        patchRun(claim.id, { phase: "done", search, sources: search.sources });
+        patchRun(claim.id, { phase: "assessing", search, sources: search.sources });
+        try {
+          const { assessment, sources } = await assessClaimRequest(claim, search);
+          patchRun(claim.id, { phase: "done", assessment, sources });
+        } catch (err) {
+          // Keep the retrieved sources visible; only the assessment step failed.
+          patchRun(claim.id, { phase: "failed", error: toRunError(err, "assess") });
+        }
       } catch (err) {
         patchRun(claim.id, { phase: "failed", error: toRunError(err, "search") });
       }

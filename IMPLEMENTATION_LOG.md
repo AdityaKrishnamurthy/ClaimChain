@@ -7,7 +7,7 @@ Keep this file factual. Record only commands actually run and results actually o
 - [x] Milestone 002 — Claim extraction and review UI
 - [x] Milestone 003 — Search provider adapter and mock fixtures
 - [x] Milestone 004 — Evidence normalization and deduplication
-- [ ] Milestone 005 — Claim assessment and evidence-ID validation
+- [x] Milestone 005 — Claim assessment and evidence-ID validation
 - [ ] Milestone 006 — Results UI and report export
 - [ ] Milestone 007 — Security and failure handling
 - [ ] Milestone 008 — End-to-end tests and demo polish
@@ -54,3 +54,11 @@ Keep this file factual. Record only commands actually run and results actually o
 - Commands run: `npm test` (first run: 1 failed — real bug, trailing slash not stripped when a query string was present; fixed; rerun 135 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success).
 - Known issues: DNS-rebinding TOCTOU — `fetch` re-resolves after validation; closing it needs an IP-pinned dispatcher (undici `Agent` with custom `lookup`), which would add a dependency. Documented in `safe-fetch.ts`.
 - Next step: Plan 005.
+
+### 2026-10-29 — Plan 005 (Evidence-grounded claim assessment)
+- Drift check: source/excerpt IDs deterministic (`<claim>-s<n>#e<m>`); 135 tests passing before changes.
+- Files changed: `lib/providers/llm.ts` (ClaimAssessorModel, `buildAssessorPrompt` for a future live model, MockClaimAssessor using fixture stance hints), `lib/research/assess-claim.ts`, `app/api/claims/assess/route.ts`, `lib/schemas/api.ts` (`queriesRun`), `lib/client/api.ts`, `components/{status-badge,research-panel,claimchain-app}.tsx`, `lib/research/excerpts.ts`, `tests/assessment.test.ts`.
+- Decisions: the model proposes and deterministic rules enforce. No usable evidence -> Unverified without a model call. Unknown evidence IDs are discarded with a visible limitation. Status must be consistent with cited evidence (both sides -> Mixed; one side -> that verdict or Unverified; otherwise rule status + limitation). Non-checkable claims are always Unverified. Sufficiency is capped by independent-group count (syndicated copies count once), Mixed/Unverified/snippet-only cap at moderate. Overclaiming summaries ("proven", "is true") are replaced with templated wording. System limitations disclose failed queries, inaccessible sources, syndication, snippet-only evidence, instruction-like text, and demo mode.
+- Commands run: `npm test` (first run: 1 failed — library claim had 3 supporting excerpts not 4; investigation showed the splitter treated "p.m." as an abbreviation and a weakly relevant sentence was excerpted. Fixed both: removed a.m/p.m from abbreviations; excerpt relevance now needs >=30% of claim keywords (min 2). Rerun 153 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success).
+- Known issues: the assess route trusts client-supplied sources/excerpts (no server-side session to re-check grounding against page text); acceptable for a single-user, no-persistence MVP. Mock assessor stances are pre-written fixture annotations, not model output.
+- Next step: Plan 006.

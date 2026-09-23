@@ -56,6 +56,7 @@ export const AssessRequestSchema = z.object({
   claim: ClaimSchema,
   sources: z.array(SourceSchema).max(20),
   failures: z.array(SearchFailureSchema).max(10).default([]),
+  queriesRun: z.number().int().min(0).max(10).optional(),
 });
 export type AssessRequest = z.infer<typeof AssessRequestSchema>;
 

@@ -24,7 +24,9 @@ export function selectExcerpts(
   origin: EvidenceExcerpt["origin"],
 ): EvidenceExcerpt[] {
   const claimTerms = new Set(keywords(claimText));
-  const minScore = Math.min(2, claimTerms.size);
+  // Require overlap on at least ~30% of the claim's keywords (min 2) so a
+  // sentence sharing only generic words is not offered as evidence.
+  const minScore = Math.min(claimTerms.size, Math.max(2, Math.ceil(claimTerms.size * 0.3)));
   const scored = splitSentences(text)
     .map((sentence, index) => ({
       sentence,

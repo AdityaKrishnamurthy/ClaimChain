@@ -1,6 +1,13 @@
 import { z } from "zod";
 import type { Simulation } from "@/lib/providers/search";
-import { ApiErrorSchema, type ErrorCode, ExtractResponseSchema, SearchResponseSchema } from "@/lib/schemas/api";
+import {
+  ApiErrorSchema,
+  AssessResponseSchema,
+  type ErrorCode,
+  ExtractResponseSchema,
+  type SearchResponse,
+  SearchResponseSchema,
+} from "@/lib/schemas/api";
 import type { Claim } from "@/lib/schemas/claim";
 
 export class ClientApiError extends Error {
@@ -43,3 +50,10 @@ export const extractClaimsRequest = (text: string) => postJson("/api/claims/extr
 
 export const searchClaimRequest = (claim: Claim, simulate: Simulation = "none") =>
   postJson("/api/research/search", { claim, simulate }, SearchResponseSchema);
+
+export const assessClaimRequest = (claim: Claim, search: SearchResponse) =>
+  postJson(
+    "/api/claims/assess",
+    { claim, sources: search.sources, failures: search.failures, queriesRun: search.queries.length },
+    AssessResponseSchema,
+  );

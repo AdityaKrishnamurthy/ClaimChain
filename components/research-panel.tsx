@@ -2,6 +2,7 @@
 
 import type { ClaimRun } from "@/lib/client/run-state";
 import { summarizeRuns } from "@/lib/client/run-state";
+import { StatusBadge } from "@/components/status-badge";
 
 const PHASE_LABEL: Record<ClaimRun["phase"], string> = {
   queued: "Queued",
@@ -67,6 +68,12 @@ export function RunSummary({ run, onRetry }: { run: ClaimRun; onRetry: () => voi
           <button type="button" onClick={onRetry} className="rounded-md bg-surface px-2.5 py-1 font-semibold text-foreground shadow-sm">
             Retry this claim
           </button>
+        </div>
+      )}
+      {run.assessment && (
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          <StatusBadge status={run.assessment.status} />
+          <p className="min-w-0 flex-1 text-sm leading-relaxed">{run.assessment.summary}</p>
         </div>
       )}
       {run.search && (
