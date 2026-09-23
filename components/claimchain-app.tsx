@@ -4,7 +4,10 @@ import { useCallback, useState } from "react";
 import { ClaimReview, type ReviewClaim, toClaim, toReviewClaims } from "@/components/claim-review";
 import { DemoControls } from "@/components/demo-controls";
 import { InputStage, validateInputLocally } from "@/components/input-stage";
-import { ResearchProgress, RunSummary } from "@/components/research-panel";
+import { ReportActions } from "@/components/report-actions";
+import { ResearchProgress, StatusOverview } from "@/components/research-panel";
+import { ResultCard } from "@/components/result-card";
+import { buildMarkdownReport } from "@/lib/report/markdown";
 import { StageStepper } from "@/components/stage-stepper";
 import { assessClaimRequest, ClientApiError, extractClaimsRequest, searchClaimRequest } from "@/lib/client/api";
 import { type ClaimRun, summarizeRuns } from "@/lib/client/run-state";
@@ -112,25 +115,53 @@ export function ClaimChainApp({ mode }: { mode: string }) {
       )}
       {stage === "research" && (
         <section aria-labelledby="research-heading" className="animate-rise">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <h2 id="research-heading" className="font-display text-3xl font-semibold tracking-tight">
-              Research
-            </h2>
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="max-w-2xl">
+              <h2 id="research-heading" className="font-display text-3xl font-semibold tracking-tight">
+                {busy ? "Researching claims" : "Evidence report"}
+              </h2>
+              <p className="mt-2 text-muted">
+                Each status reflects only the sources reviewed below. Quotes are verbatim; the short readings beside them are
+                ClaimChain&apos;s interpretation.
+              </p>
+            </div>
+            <ReportActions buildReport={() => buildMarkdownReport(runs, { mode, generatedAt: new Date() })} disabled={busy} />
+          </div>
+          {isDemo && (
+            <p className="mb-4 rounded-xl border border-demo/25 bg-demo-soft px-4 py-2.5 text-sm text-demo">
+              <strong>Demo mode:</strong> every source below is a synthetic fixture about a fictional town. Links use the reserved
+              <code className="mx-1 font-mono">.example</code>domain and do not resolve.
+            </p>
+          )}
+          <div className="space-y-4">
+            {busy ? <ResearchProgress runs={runs} /> : <StatusOverview runs={runs} />}
+            {runs.map((run, i) => (
+              <ResultCard key={run.claim.id} run={run} index={i} onRetry={() => runClaim(run.claim, "none")} />
+            ))}
+          </div>
+          <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-border pt-6">
             <button
               type="button"
               onClick={() => setStage("review")}
               disabled={busy}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface-muted hover:text-foreground disabled:opacity-50"
+              className="rounded-xl px-4 py-2.5 text-sm font-medium text-muted hover:bg-surface-muted hover:text-foreground disabled:opacity-50"
             >
               ← Back to claims
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRuns([]);
+                setClaims([]);
+                setText("");
+                setStage("input");
+              }}
+              disabled={busy}
+              className="rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50"
+            >
+              Start a new analysis
+            </button>
           </div>
-          <ResearchProgress runs={runs} />
-          <ul className="space-y-3">
-            {runs.map((run) => (
-              <RunSummary key={run.claim.id} run={run} onRetry={() => runClaim(run.claim, "none")} />
-            ))}
-          </ul>
         </section>
       )}
     </>

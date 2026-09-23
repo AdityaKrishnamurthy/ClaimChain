@@ -8,7 +8,7 @@ Keep this file factual. Record only commands actually run and results actually o
 - [x] Milestone 003 — Search provider adapter and mock fixtures
 - [x] Milestone 004 — Evidence normalization and deduplication
 - [x] Milestone 005 — Claim assessment and evidence-ID validation
-- [ ] Milestone 006 — Results UI and report export
+- [x] Milestone 006 — Results UI and report export
 - [ ] Milestone 007 — Security and failure handling
 - [ ] Milestone 008 — End-to-end tests and demo polish
 
@@ -62,3 +62,11 @@ Keep this file factual. Record only commands actually run and results actually o
 - Commands run: `npm test` (first run: 1 failed — library claim had 3 supporting excerpts not 4; investigation showed the splitter treated "p.m." as an abbreviation and a weakly relevant sentence was excerpted. Fixed both: removed a.m/p.m from abbreviations; excerpt relevance now needs >=30% of claim keywords (min 2). Rerun 153 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success).
 - Known issues: the assess route trusts client-supplied sources/excerpts (no server-side session to re-check grounding against page text); acceptable for a single-user, no-persistence MVP. Mock assessor stances are pre-written fixture annotations, not model output.
 - Next step: Plan 006.
+
+### 2026-10-29 — Plan 006 (Results UI and report export)
+- Drift check: Assessment schema and ClaimRun state model stable; 153 tests passing before changes.
+- Files changed: `lib/report/markdown.ts`, `components/{evidence-card,result-card,report-actions,research-panel,claimchain-app}.tsx`, tests `helpers.ts`, `report.test.ts`, `results-ui.test.tsx`.
+- Decisions: verbatim quotes (serif, quote bar coloured by stance, "Verbatim from source/search snippet") are visually separated from ClaimChain's generated reading. Dates render only when present ("Date unavailable" otherwise). Chips for full page / snippet only / synthetic demo source / shared text counted once / duplicate URL merged / instruction-like text ignored. Mixed results show Supporting and Contradicting side by side on desktop, stacked on mobile. Failed claims show "Not assessed" with a claim-level retry and are never given a status; partial research shows a retry. Status overview counts claims per status. Export is client-side (copy with clipboard fallback, or download .md); report escapes untrusted text, links only http(s) URLs, and includes failed claims, caveats, queries, and the demo banner.
+- Commands run: `npm test` (first run: 2 failed — a real bug where `encodeURIComponent` left `)` unencoded and could break Markdown links, fixed with an explicit map; and a test matching duplicate caveat text, fixed; rerun 166 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success). HTTP smoke test against `next dev`: extract -> 6 claims; search+assess -> Supported/strong (4 sources), Disputed/strong (3), Mixed/moderate (3), Unverified/low (0); simulated rate limit -> `failed RATE_LIMITED`.
+- Manual checks: visual/responsive check in a browser NOT done — the Claude in Chrome extension was not connected. Layout uses responsive Tailwind breakpoints but has not been inspected by eye.
+- Next step: Plan 007.
