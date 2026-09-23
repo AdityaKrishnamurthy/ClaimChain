@@ -10,7 +10,8 @@ Keep this file factual. Record only commands actually run and results actually o
 - [x] Milestone 005 — Claim assessment and evidence-ID validation
 - [x] Milestone 006 — Results UI and report export
 - [x] Milestone 007 — Security and failure handling
-- [ ] Milestone 008 — End-to-end tests and demo polish
+- [x] Milestone 008 — End-to-end tests and demo polish
+- [ ] Milestone 009 — Optional live research (blocked: needs provider choice, cost approval, API key)
 
 ## Entry template
 ### YYYY-MM-DD — Plan NNN
@@ -79,3 +80,13 @@ Keep this file factual. Record only commands actually run and results actually o
 - Tests added: javascript:/data:/file:/credential URLs rejected (schema + assess route 400); chunked oversize body stops after <20 chunks; limiter allow/deny/reset/eviction; route returns 429 + Retry-After; injected instructions in user text become an ordinary claim; a model that "obeys" an injection cannot produce Supported without evidence, and cannot hide contradicting evidence (-> Mixed); full route flow logs no user text or source content; provider/internal error details never reach responses or logs; security headers present.
 - Known gaps: DNS-rebinding TOCTOU in `safeFetch` (from Plan 004); no CSP; rate limiter is per-process and header-keyed.
 - Next step: Plan 008.
+
+### 2026-10-29 — Plan 008 (End-to-end tests and demo readiness)
+- Drift check: unfinished acceptance items found — no full UI flow test, failure/retry flow not tested through the app, README still the starter-kit text, manual responsive check not done.
+- Files changed: `tests/e2e-flow.test.tsx` (renders the real `ClaimChainApp` with `fetch` dispatched into the real route handlers), `README.md` (setup, commands, demo-mode explanation, expected outcomes, architecture, safety, limitations), `DEMO_SCRIPT.md` (click path). No application code changed.
+- E2E coverage: empty submit rejected with no request; demo article -> 6 claims (opinion/prediction unselected); claim 1 edited and the edited text is what gets searched; Supported/Disputed/Mixed/Unverified on the right cards; verbatim fixture evidence rendered; Markdown copied with all statuses, a working fixture URL, and caveats. Rate-limit simulation -> 4 "not a finding" alerts, zero assess calls, retrying one claim makes exactly one search + one assess call and leaves the other three failed. Partial simulation -> 4 "Partial results" banners and a failed-query limitation.
+- Commands run: `npx vitest run tests/e2e-flow.test.tsx` (first run: 3 failed — all test-assertion errors: expected `\.` escaping that `escapeMd` doesn't do; matched "Disputed" in the overview tiles rather than the card; regex skipped "of 4" in the limitation text. Fixed assertions; app unchanged), `npm test` (183 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success), `next start` smoke test (page 200; empty extract -> 400 INVALID_INPUT).
+- Manual checks: responsive/visual check in a browser NOT performed — the Claude in Chrome extension was not connected (tried twice). Needs a human look at desktop and ~375px widths.
+- TEST_MATRIX: T01–T22 each have at least one automated test (see `tests/`).
+- Known issues: see README "Known limitations".
+- Next step: Plan 009 requires user decisions (search provider, cost approval, API key) before any work.
