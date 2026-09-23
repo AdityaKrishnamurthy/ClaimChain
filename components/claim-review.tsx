@@ -20,6 +20,10 @@ export function CheckabilityBadge({ value }: { value: Checkability }) {
   return <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${className}`}>{label}</span>;
 }
 
+export function toClaim({ id, text, checkability, extractionNote }: ReviewClaim): Claim {
+  return { id, text: text.trim(), checkability, ...(extractionNote ? { extractionNote } : {}) };
+}
+
 export function toReviewClaims(claims: Claim[]): ReviewClaim[] {
   return claims.map((c) => ({ ...c, selected: c.checkability === "checkable" }));
 }

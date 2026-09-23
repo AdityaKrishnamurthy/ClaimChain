@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { ApiErrorSchema, type ErrorCode, ExtractResponseSchema } from "@/lib/schemas/api";
+import type { Simulation } from "@/lib/providers/search";
+import { ApiErrorSchema, type ErrorCode, ExtractResponseSchema, SearchResponseSchema } from "@/lib/schemas/api";
+import type { Claim } from "@/lib/schemas/claim";
 
 export class ClientApiError extends Error {
   readonly code: ErrorCode | "NETWORK";
@@ -38,3 +40,6 @@ export async function postJson<T>(url: string, body: unknown, schema: z.ZodType<
 }
 
 export const extractClaimsRequest = (text: string) => postJson("/api/claims/extract", { text }, ExtractResponseSchema);
+
+export const searchClaimRequest = (claim: Claim, simulate: Simulation = "none") =>
+  postJson("/api/research/search", { claim, simulate }, SearchResponseSchema);

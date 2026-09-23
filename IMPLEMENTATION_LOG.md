@@ -5,7 +5,7 @@ Keep this file factual. Record only commands actually run and results actually o
 ## Status
 - [x] Milestone 001 — Foundation and schemas
 - [x] Milestone 002 — Claim extraction and review UI
-- [ ] Milestone 003 — Search provider adapter and mock fixtures
+- [x] Milestone 003 — Search provider adapter and mock fixtures
 - [ ] Milestone 004 — Evidence normalization and deduplication
 - [ ] Milestone 005 — Claim assessment and evidence-ID validation
 - [ ] Milestone 006 — Results UI and report export
@@ -38,3 +38,11 @@ Keep this file factual. Record only commands actually run and results actually o
 - Commands run: `npm test` (first run: 3 failed — "multiple elements found" because RTL auto-cleanup needs test globals; added explicit cleanup; rerun 44 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success; `/api/claims/extract` dynamic).
 - Known issues: sentence-level extraction is not truly atomic; compound sentences get a "consider splitting" note instead of being split automatically.
 - Next step: Plan 003.
+
+### 2026-10-29 — Plan 003 (Search provider adapter)
+- Drift check: Plan 002 complete, 44 tests passing. No search API credentials in the environment; no paid service signed up. Task 3 (real search adapter) skipped — its precondition (existing key + user approval) is not met. Deferred to Plan 009.
+- Files changed: `lib/providers/search.ts` (SearchProvider interface, fixture-backed MockSearchProvider with demo-only failure simulation), `lib/research/{queries,sanitize,normalize,run-search}.ts`, `app/api/research/search/route.ts`, `lib/client/{api,run-state}.ts`, `components/{research-panel,demo-controls,claimchain-app,claim-review}.tsx`, tests `search.test.ts`, `search-route.test.ts`.
+- Decisions: 2–4 deterministic queries per claim; per-query timeout (8s) and max 2 retries; a rate limit with Retry-After above 2s is surfaced instead of waited on, and remaining queries are skipped; results capped at 5/query and 6/claim; research status is complete/partial/failed. Normalization never invents titles/dates/publishers (missing title shows "Untitled page (host)"). Page content stays server-side; only metadata/snippets go to the client. Failure simulation is honoured only in mock mode and applies to one run.
+- Commands run: `npm test` (first run: 2 failed — a test bug in my fake provider, and a real time-zone bug where "March 4, 2023" normalized to 2023-03-03 in UTC+5:30; both fixed; rerun 68 passed), `npm run typecheck` (one TS2345 narrowing error, fixed), `npm run lint` (2 unused-var warnings, fixed by refactor), `npm run build` (success).
+- Known issues: excerpts and canonical/syndication dedupe come in Plan 004; the interim research view lists source titles only.
+- Next step: Plan 004.
