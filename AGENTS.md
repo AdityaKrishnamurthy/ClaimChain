@@ -42,3 +42,13 @@ Build ClaimChain as a source-grounded research assistant that evaluates individu
 
 ## Stop conditions
 Stop and ask the user when a plan assumption is false, a required API key is missing, a feature requires paid access not approved by the user, source content cannot be verified, a destructive operation is proposed, or the next step would exceed the milestone scope.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
