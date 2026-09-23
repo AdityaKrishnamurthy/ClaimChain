@@ -1,10 +1,12 @@
 import { getProviderMode } from "@/lib/config";
 import { extractClaims, InputValidationError } from "@/lib/claims/extract";
 import { getClaimExtractor } from "@/lib/providers/llm";
-import { BodyTooLargeError, errorResponse, jsonError, jsonOk, readJsonBody } from "@/lib/server/respond";
+import { BodyTooLargeError, errorResponse, jsonError, jsonOk, rateLimitResponse, readJsonBody } from "@/lib/server/respond";
 import type { ExtractResponse } from "@/lib/schemas/api";
 
 export async function POST(request: Request) {
+  const limited = rateLimitResponse(request);
+  if (limited) return limited;
   let body: unknown;
   try {
     body = await readJsonBody(request, 64_000);

@@ -4,7 +4,7 @@ import { getSearchProvider, SIMULATIONS } from "@/lib/providers/search";
 import { researchClaim, toSearchResponse } from "@/lib/research/run-search";
 import { ClaimSchema } from "@/lib/schemas/claim";
 import type { SearchResponse } from "@/lib/schemas/api";
-import { BodyTooLargeError, errorResponse, jsonError, jsonOk, readJsonBody } from "@/lib/server/respond";
+import { BodyTooLargeError, errorResponse, jsonError, jsonOk, rateLimitResponse, readJsonBody } from "@/lib/server/respond";
 
 const RequestSchema = z.object({
   claim: ClaimSchema,
@@ -12,6 +12,8 @@ const RequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = rateLimitResponse(request);
+  if (limited) return limited;
   let body: unknown;
   try {
     body = await readJsonBody(request, 8_000);

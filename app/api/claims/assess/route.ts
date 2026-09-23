@@ -2,11 +2,13 @@ import { getProviderMode } from "@/lib/config";
 import { getClaimAssessor } from "@/lib/providers/llm";
 import { assessClaim } from "@/lib/research/assess-claim";
 import { type AssessResponse, AssessRequestSchema } from "@/lib/schemas/api";
-import { BodyTooLargeError, errorResponse, jsonError, jsonOk, readJsonBody } from "@/lib/server/respond";
+import { BodyTooLargeError, errorResponse, jsonError, jsonOk, rateLimitResponse, readJsonBody } from "@/lib/server/respond";
 
 const DEMO_LIMITATION = "Demo mode: all evidence comes from synthetic fixtures about a fictional town, not real sources.";
 
 export async function POST(request: Request) {
+  const limited = rateLimitResponse(request);
+  if (limited) return limited;
   let body: unknown;
   try {
     body = await readJsonBody(request, 256_000);

@@ -9,7 +9,7 @@ Keep this file factual. Record only commands actually run and results actually o
 - [x] Milestone 004 — Evidence normalization and deduplication
 - [x] Milestone 005 — Claim assessment and evidence-ID validation
 - [x] Milestone 006 — Results UI and report export
-- [ ] Milestone 007 — Security and failure handling
+- [x] Milestone 007 — Security and failure handling
 - [ ] Milestone 008 — End-to-end tests and demo polish
 
 ## Entry template
@@ -70,3 +70,12 @@ Keep this file factual. Record only commands actually run and results actually o
 - Commands run: `npm test` (first run: 2 failed — a real bug where `encodeURIComponent` left `)` unencoded and could break Markdown links, fixed with an explicit map; and a test matching duplicate caveat text, fixed; rerun 166 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success). HTTP smoke test against `next dev`: extract -> 6 claims; search+assess -> Supported/strong (4 sources), Disputed/strong (3), Mixed/moderate (3), Unverified/low (0); simulated rate limit -> `failed RATE_LIMITED`.
 - Manual checks: visual/responsive check in a browser NOT done — the Claude in Chrome extension was not connected. Layout uses responsive Tailwind breakpoints but has not been inspected by eye.
 - Next step: Plan 007.
+
+### 2026-10-29 — Plan 007 (Security, privacy, failure handling)
+- Drift check / audit (commands: greps over `app components lib`, `git grep` for key patterns, zod probe): no `dangerouslySetInnerHTML`/`innerHTML`; one log line (error *name* only); no `process.env` reads; one client `fetch` (same-origin API); no storage/persistence; retries hard-capped at 5 (configured 1–2); no secrets in tracked files. Gaps found: (1) `z.string().url()` accepts `javascript:`/`data:`/`file:` URLs, and the assess route echoes client-supplied sources back for rendering; (2) `readJsonBody` buffered whole chunked bodies before checking size; (3) no security headers; (4) no limit on our own API.
+- Files changed: `lib/schemas/source.ts` (`HttpUrlSchema`), `lib/server/respond.ts` (streaming capped body read, `rateLimitResponse`), `lib/server/rate-limit.ts`, all three API routes (rate-limit guard), `next.config.ts` (nosniff, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, Permissions-Policy, `poweredByHeader: false`), `tests/security.test.ts`.
+- Decisions: in-memory fixed-window limiter, 60 req/min per client key, bounded key map; keys come from `x-forwarded-for`, which is spoofable without a trusted proxy (documented). No CSP yet: Next's inline bootstrap scripts need a nonce setup — left as a known gap rather than shipping `unsafe-inline`.
+- Commands run: `npm test` (180 passed, first run), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success), grep of `.next/static` for key names / `node:dns` / `BlockList` (none found), `curl -sI` against `next dev` (all four headers present, no `X-Powered-By`).
+- Tests added: javascript:/data:/file:/credential URLs rejected (schema + assess route 400); chunked oversize body stops after <20 chunks; limiter allow/deny/reset/eviction; route returns 429 + Retry-After; injected instructions in user text become an ordinary claim; a model that "obeys" an injection cannot produce Supported without evidence, and cannot hide contradicting evidence (-> Mixed); full route flow logs no user text or source content; provider/internal error details never reach responses or logs; security headers present.
+- Known gaps: DNS-rebinding TOCTOU in `safeFetch` (from Plan 004); no CSP; rate limiter is per-process and header-keyed.
+- Next step: Plan 008.

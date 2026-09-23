@@ -1,4 +1,5 @@
 import { errorCodeFor, ProviderError, publicMessageFor } from "@/lib/providers/errors";
+import { apiLimiter, clientKey } from "@/lib/server/rate-limit";
 import type { ApiError, ErrorCode } from "@/lib/schemas/api";
 
 const STATUS_FOR: Record<ErrorCode, number> = {
@@ -32,15 +33,41 @@ export function errorResponse(err: unknown, malformedCode?: ErrorCode): Response
 
 export class BodyTooLargeError extends Error {}
 
-/** Reads a JSON body with a hard size cap. Returns undefined for invalid JSON. */
+/**
+ * Reads a JSON body with a hard size cap, streaming so a chunked request
+ * without Content-Length can't make us buffer more than `maxBytes`.
+ * Returns undefined for invalid JSON.
+ */
 export async function readJsonBody(request: Request, maxBytes: number): Promise<unknown> {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > maxBytes) throw new BodyTooLargeError();
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > maxBytes) throw new BodyTooLargeError();
+  let text = "";
+  if (request.body) {
+    const reader = request.body.getReader();
+    const decoder = new TextDecoder();
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new BodyTooLargeError();
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+  }
   try {
     return JSON.parse(text);
   } catch {
     return undefined;
   }
+}
+
+/** Returns a 429 response when the caller exceeds the API rate limit. */
+export function rateLimitResponse(request: Request): Response | undefined {
+  const result = apiLimiter.check(clientKey(request));
+  if (result.ok) return undefined;
+  return jsonError("RATE_LIMITED", "Too many requests to ClaimChain. Wait a moment, then retry; completed results are kept.", result.retryAfterMs);
 }

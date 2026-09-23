@@ -28,9 +28,22 @@ export type RetrievalStatus = z.infer<typeof RetrievalStatusSchema>;
 
 export const INDEPENDENCE = ["independent", "syndicated", "unknown"] as const;
 
+/** z.string().url() accepts javascript:, data:, and file: URLs; links must be http(s). */
+export const HttpUrlSchema = z
+  .string()
+  .max(2048)
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return (u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password;
+    } catch {
+      return false;
+    }
+  }, "Must be an http(s) URL");
+
 export const SourceSchema = z.object({
   id: z.string().min(1).max(64),
-  url: z.string().url().max(2048),
+  url: HttpUrlSchema,
   title: z.string().min(1).max(300),
   publisher: z.string().max(200).optional(),
   publishedAt: z.string().max(40).optional(),
