@@ -59,6 +59,18 @@ export const MOCK_DOCUMENTS: MockDocument[] = [
     access: "fetched",
   },
   {
+    // Same page as lib-minutes behind tracking parameters: an exact duplicate.
+    id: "lib-minutes-tracked",
+    url: "https://www.records.riverton-demo.example/council/2023-03-14-minutes/?utm_source=newsletter&utm_campaign=march#item-4",
+    title: "City Council Minutes — 14 March 2023",
+    publisher: "Riverton City Council (synthetic)",
+    publishedAt: "2023-03-14",
+    topicTerms: ["east", "branch", "library", "opened", "march", "2023"],
+    content:
+      "Call to order at 6:02 p.m. Staff reported that the East Branch Library officially opened to the public on March 4, 2023, following a ribbon-cutting ceremony. Council thanked volunteers. The next item concerned street sweeping schedules.",
+    access: "fetched",
+  },
+  {
     id: "lib-ledger",
     url: "https://news.riverton-demo.example/2023/03/east-branch-library-opens",
     title: "East Branch Library opens its doors",

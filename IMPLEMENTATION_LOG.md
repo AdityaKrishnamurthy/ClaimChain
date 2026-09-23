@@ -6,7 +6,7 @@ Keep this file factual. Record only commands actually run and results actually o
 - [x] Milestone 001 — Foundation and schemas
 - [x] Milestone 002 — Claim extraction and review UI
 - [x] Milestone 003 — Search provider adapter and mock fixtures
-- [ ] Milestone 004 — Evidence normalization and deduplication
+- [x] Milestone 004 — Evidence normalization and deduplication
 - [ ] Milestone 005 — Claim assessment and evidence-ID validation
 - [ ] Milestone 006 — Results UI and report export
 - [ ] Milestone 007 — Security and failure handling
@@ -46,3 +46,11 @@ Keep this file factual. Record only commands actually run and results actually o
 - Commands run: `npm test` (first run: 2 failed — a test bug in my fake provider, and a real time-zone bug where "March 4, 2023" normalized to 2023-03-03 in UTC+5:30; both fixed; rerun 68 passed), `npm run typecheck` (one TS2345 narrowing error, fixed), `npm run lint` (2 unused-var warnings, fixed by refactor), `npm run build` (success).
 - Known issues: excerpts and canonical/syndication dedupe come in Plan 004; the interim research view lists source titles only.
 - Next step: Plan 004.
+
+### 2026-10-29 — Plan 004 (Evidence normalization and deduplication)
+- Drift check: Source schema and SearchProvider contract stable; 68 tests passing before changes.
+- Files changed: `lib/research/{dedupe-sources,excerpts,injection,validate-url,safe-fetch}.ts`, `lib/research/run-search.ts` (pipeline: normalize -> canonical dedupe -> cap -> optional safe page fetch -> excerpts -> independence groups), `lib/schemas/source.ts` (excerpt `origin`), `lib/demo/fixtures.ts` (tracking-param duplicate of the council minutes), tests `evidence.test.ts`, `url-safety.test.ts`, `schemas.test.ts` update.
+- Decisions: excerpts are whole verbatim sentences chosen by keyword overlap and re-checked with `isGroundedExcerpt`; instruction-like sentences are never excerpts and the source gets an `instruction_like_text` flag. Snippet-only excerpts are marked `origin: "provider_snippet"`. Near-duplicates use 5-word-shingle Jaccard >= 0.6 with a 12-word minimum; grouped sources are "syndicated", all others "unknown" (no copying detected does not prove independence). SSRF: http/https only, ports 80/443, no credentials, blocks localhost/.local/.internal/single-label hosts and private/reserved IPv4/IPv6 (incl. mapped/NAT64/6to4/Teredo) via `node:net` BlockList, DNS-resolved addresses all checked, redirects manual and revalidated each hop (max 3), text content-types only, 1 MB streaming cap, 8 s timeout. The fetcher is wired as an optional `fetchPage` hook; mock mode does not fetch anything.
+- Commands run: `npm test` (first run: 1 failed — real bug, trailing slash not stripped when a query string was present; fixed; rerun 135 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success).
+- Known issues: DNS-rebinding TOCTOU — `fetch` re-resolves after validation; closing it needs an IP-pinned dispatcher (undici `Agent` with custom `lookup`), which would add a dependency. Documented in `safe-fetch.ts`.
+- Next step: Plan 005.

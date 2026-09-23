@@ -59,7 +59,7 @@ describe("Source and evidence schemas", () => {
     url: "https://news.riverton-demo.example/a",
     title: "A",
     retrievedAt: "2026-01-01T00:00:00.000Z",
-    excerpts: [{ id: "s1#e1", text: "Quote.", supports: "unclear", rationale: "" }],
+    excerpts: [{ id: "s1#e1", text: "Quote.", origin: "page", supports: "unclear", rationale: "" }],
     retrievalStatus: "success",
   };
 
@@ -73,7 +73,7 @@ describe("Source and evidence schemas", () => {
   });
 
   it("rejects an unknown stance", () => {
-    expect(EvidenceExcerptSchema.safeParse({ id: "e", text: "t", supports: "proves", rationale: "" }).success).toBe(
+    expect(EvidenceExcerptSchema.safeParse({ id: "e", text: "t", origin: "page", supports: "proves", rationale: "" }).success).toBe(
       false,
     );
   });

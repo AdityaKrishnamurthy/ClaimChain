@@ -14,6 +14,8 @@ export type Stance = z.infer<typeof StanceSchema>;
 export const EvidenceExcerptSchema = z.object({
   id: z.string().min(1).max(80),
   text: z.string().min(1).max(LIMITS.maxExcerptChars),
+  /** "page": cut from fetched page text; "provider_snippet": from the search provider's snippet only. */
+  origin: z.enum(["page", "provider_snippet"]),
   startContext: z.string().max(200).optional(),
   supports: StanceSchema,
   rationale: z.string().max(500),
