@@ -4,7 +4,7 @@ Keep this file factual. Record only commands actually run and results actually o
 
 ## Status
 - [x] Milestone 001 — Foundation and schemas
-- [ ] Milestone 002 — Claim extraction and review UI
+- [x] Milestone 002 — Claim extraction and review UI
 - [ ] Milestone 003 — Search provider adapter and mock fixtures
 - [ ] Milestone 004 — Evidence normalization and deduplication
 - [ ] Milestone 005 — Claim assessment and evidence-ID validation
@@ -30,3 +30,11 @@ Keep this file factual. Record only commands actually run and results actually o
 - Commands run: `npm test` (19 passed), `npm run typecheck` (initially failed: `TS2304 Cannot find name 'LayoutProps'`; passed after adding `next typegen`), `npm run lint` (no output, clean), `npm run build` (success; `/` static), `next dev` smoke test via curl (page served with demo badge).
 - Known issues: `next dev` appends a Next.js agent-rules block to AGENTS.md on every run; committed so the tree stays clean.
 - Next step: Plan 002.
+
+### 2026-10-29 — Plan 002 (Claim extraction and review)
+- Drift check: Plan 001 schemas, page, and tests present; 19 tests passing before changes. No LLM key, so only the mock extractor is implemented.
+- Files changed: `lib/providers/{errors,llm}.ts`, `lib/util/async.ts` (timeout + bounded retry), `lib/claims/extract.ts`, `lib/server/respond.ts` (size-capped JSON body, safe error responses), `lib/client/api.ts`, `app/api/claims/extract/route.ts`, `components/{stage-stepper,claim-review,claimchain-app}.tsx`, tests `extract.test.ts`, `extract-route.test.ts`, `claim-review.test.tsx`, `tests/setup.ts` (RTL cleanup).
+- Decisions: the mock extractor is a deterministic sentence splitter + regex classifier (not an LLM), returns a JSON *string* so the parse/validate path is exercised. Malformed output gets one bounded retry (`LIMITS.llmMaxRetries`), then `EXTRACTION_MALFORMED`. Opinions/predictions/ambiguous claims are unselected by default. Users can edit, remove, add, and select claims. Research button is disabled with an explanation until Plan 003.
+- Commands run: `npm test` (first run: 3 failed — "multiple elements found" because RTL auto-cleanup needs test globals; added explicit cleanup; rerun 44 passed), `npm run typecheck` (pass), `npm run lint` (clean), `npm run build` (success; `/api/claims/extract` dynamic).
+- Known issues: sentence-level extraction is not truly atomic; compound sentences get a "consider splitting" note instead of being split automatically.
+- Next step: Plan 003.
