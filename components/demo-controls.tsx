@@ -12,7 +12,7 @@ const OPTIONS: { value: Simulation; label: string }[] = [
 /** Demo-only: injects a provider failure into the next research run. */
 export function DemoControls({ value, onChange }: { value: Simulation; onChange: (v: Simulation) => void }) {
   return (
-    <details className="mt-6 rounded-xl border border-demo/25 bg-demo-soft/50 px-4 py-3 text-sm">
+    <details className="mt-8 rounded-2xl border border-demo/25 bg-demo-soft/50 px-5 py-4 text-[0.95rem]">
       <summary className="cursor-pointer font-medium text-demo">Demo controls: simulate a provider failure</summary>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <label htmlFor="simulate" className="text-muted">

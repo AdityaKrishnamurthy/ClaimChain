@@ -58,7 +58,7 @@ export function ReportActions({ buildReport, disabled }: { buildReport: () => st
           type="button"
           onClick={handleCopy}
           disabled={disabled}
-          className="rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold shadow-sm hover:bg-surface-muted disabled:opacity-50"
+          className="rounded-xl border border-border-strong bg-surface px-5 py-2.5 text-base font-semibold shadow-card hover:bg-surface-muted disabled:opacity-50"
         >
           Copy Markdown
         </button>
@@ -66,12 +66,12 @@ export function ReportActions({ buildReport, disabled }: { buildReport: () => st
           type="button"
           onClick={handleDownload}
           disabled={disabled}
-          className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-accent-strong disabled:opacity-50 dark:text-background"
+          className="rounded-xl bg-accent px-5 py-2.5 text-base font-semibold text-white shadow-card hover:bg-accent-strong disabled:opacity-50 dark:text-background"
         >
           Download .md
         </button>
       </div>
-      <p role="status" aria-live="polite" className={`min-h-4 text-xs ${state.kind === "error" ? "text-disputed" : "text-supported"}`}>
+      <p role="status" aria-live="polite" className={`min-h-5 text-sm ${state.kind === "error" ? "text-disputed" : "text-supported"}`}>
         {state.kind !== "idle" ? state.message : disabled ? <span className="text-subtle">Export is available when research finishes.</span> : ""}
       </p>
     </div>

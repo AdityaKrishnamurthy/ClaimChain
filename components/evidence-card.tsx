@@ -16,7 +16,7 @@ function Chip({ children, tone = "neutral", title }: { children: React.ReactNode
     warn: "bg-mixed-soft text-mixed",
   };
   return (
-    <span title={title} className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>
+    <span title={title} className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
       {children}
     </span>
   );
@@ -35,7 +35,7 @@ export function SourceMeta({ source, compact = false }: { source: Source; compac
         href={source.url}
         target="_blank"
         rel="noopener noreferrer nofollow"
-        className={`group inline-flex max-w-full items-baseline gap-1 font-medium text-foreground hover:text-accent ${compact ? "text-sm" : "text-[15px]"}`}
+        className={`group inline-flex max-w-full items-baseline gap-1 font-medium text-foreground hover:text-accent ${compact ? "text-[0.95rem]" : "text-base"}`}
       >
         <span className="truncate underline decoration-border-strong underline-offset-2 group-hover:decoration-accent">{source.title}</span>
         <span aria-hidden="true" className="shrink-0 text-xs text-subtle group-hover:text-accent">
@@ -43,7 +43,7 @@ export function SourceMeta({ source, compact = false }: { source: Source; compac
         </span>
         <span className="sr-only">(opens in a new tab)</span>
       </a>
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
         {source.publisher && <span>{source.publisher}</span>}
         <span className="text-subtle">{host}</span>
         <span>{source.publishedAt ? <time dateTime={source.publishedAt}>{source.publishedAt}</time> : <em className="text-subtle">Date unavailable</em>}</span>
@@ -81,10 +81,10 @@ export function SourceMeta({ source, compact = false }: { source: Source; compac
 export function EvidenceCard({ excerpt, source }: { excerpt: Excerpt; source: Source }) {
   const style = STANCE_STYLE[excerpt.supports];
   return (
-    <article className="rounded-xl border border-border bg-surface p-4 shadow-[0_1px_0_rgba(0,0,0,0.02)]">
+    <article className="rounded-2xl border border-border bg-surface p-5 shadow-card">
       <figure>
         <blockquote className={`border-l-[3px] pl-3.5 ${style.bar}`}>
-          <p className="font-display text-[15.5px] leading-relaxed text-foreground">
+          <p className="font-display text-[1.08rem] leading-relaxed text-foreground">
             <span aria-hidden="true" className="mr-0.5 text-subtle">
               “
             </span>
@@ -93,7 +93,7 @@ export function EvidenceCard({ excerpt, source }: { excerpt: Excerpt; source: So
               ”
             </span>
           </p>
-          <p className="mt-1 text-[11px] uppercase tracking-wide text-subtle">
+          <p className="mt-1.5 text-xs uppercase tracking-wide text-subtle">
             Verbatim {excerpt.origin === "provider_snippet" ? "from search snippet" : "from source"}
           </p>
         </blockquote>

@@ -19,10 +19,10 @@ function EvidenceColumn({ title, tone, items }: { title: string; tone: string; i
   if (items.length === 0) return null;
   return (
     <section aria-label={title} className="min-w-0">
-      <h4 className={`mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${tone}`}>
+      <h4 className={`mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider ${tone}`}>
         {title} <span className="rounded-full bg-surface-muted px-1.5 font-mono text-[11px] text-muted">{items.length}</span>
       </h4>
-      <div className="space-y-3">
+      <div className="space-y-4">
         {items.map(({ excerpt, source }) => (
           <EvidenceCard key={excerpt.id} excerpt={excerpt} source={source} />
         ))}
@@ -41,21 +41,21 @@ export function ResultCard({ run, index, onRetry }: { run: ClaimRun; index: numb
   const headingId = `claim-${run.claim.id}-heading`;
 
   return (
-    <article aria-labelledby={headingId} aria-busy={busy} className="animate-rise overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-      <header className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+    <article aria-labelledby={headingId} aria-busy={busy} className="animate-rise overflow-hidden rounded-3xl border border-border bg-surface shadow-card-lg">
+      <header className="flex flex-col gap-3 border-b border-border p-6 sm:flex-row sm:items-start sm:justify-between sm:p-8">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-subtle">Claim {index + 1}</span>
             {run.claim.checkability !== "checkable" && <CheckabilityBadge value={run.claim.checkability} />}
           </div>
-          <h3 id={headingId} className="font-display text-xl leading-snug font-medium sm:text-[22px]">
+          <h3 id={headingId} className="font-display text-2xl leading-snug font-medium sm:text-[1.7rem]">
             {run.claim.text}
           </h3>
         </div>
-        <div className="shrink-0">{assessment ? <StatusBadge status={assessment.status} /> : <PhaseIndicator phase={phase} />}</div>
+        <div className="shrink-0">{assessment ? <StatusBadge status={assessment.status} size="lg" /> : <PhaseIndicator phase={phase} />}</div>
       </header>
 
-      <div className="space-y-5 p-5 sm:p-6">
+      <div className="space-y-6 p-6 sm:p-8">
         {busy && (
           <div className="space-y-3" aria-hidden="true">
             <div className="h-4 w-2/3 animate-pulse rounded bg-surface-muted" />
@@ -84,9 +84,9 @@ export function ResultCard({ run, index, onRetry }: { run: ClaimRun; index: numb
         )}
 
         {assessment && (
-          <div className={`rounded-xl border p-4 ${STATUS_STYLE[assessment.status].className}`}>
+          <div className={`rounded-2xl border p-5 ${STATUS_STYLE[assessment.status].className}`}>
             <p className="text-xs font-semibold uppercase tracking-wider opacity-90">{STATUS_STYLE[assessment.status].blurb}</p>
-            <p className="mt-2 text-[15px] leading-relaxed text-foreground">{assessment.summary}</p>
+            <p className="mt-2 text-[1.05rem] leading-relaxed text-foreground">{assessment.summary}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <SufficiencyMeter value={assessment.evidenceSufficiency} />
               {assessment.needsMoreResearch && <span className="text-xs font-medium text-muted">• Needs more research</span>}
@@ -109,7 +109,7 @@ export function ResultCard({ run, index, onRetry }: { run: ClaimRun; index: numb
         {assessment && (
           <>
             {(byStance.supports.length > 0 || byStance.contradicts.length > 0) && (
-              <div className={`grid gap-5 ${byStance.supports.length && byStance.contradicts.length ? "md:grid-cols-2" : ""}`}>
+              <div className={`grid gap-6 ${byStance.supports.length && byStance.contradicts.length ? "md:grid-cols-2" : ""}`}>
                 <EvidenceColumn title="Supporting" tone="text-supported" items={byStance.supports} />
                 <EvidenceColumn title="Contradicting" tone="text-disputed" items={byStance.contradicts} />
               </div>

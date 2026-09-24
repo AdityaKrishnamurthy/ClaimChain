@@ -17,7 +17,7 @@ const CHECKABILITY_LABEL: Record<Checkability, { label: string; className: strin
 
 export function CheckabilityBadge({ value }: { value: Checkability }) {
   const { label, className } = CHECKABILITY_LABEL[value];
-  return <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${className}`}>{label}</span>;
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${className}`}>{label}</span>;
 }
 
 export function toClaim({ id, text, checkability, extractionNote }: ReviewClaim): Claim {
@@ -53,10 +53,10 @@ export function ClaimReview({ claims, onChange, onBack, onResearch, researchDisa
     <section aria-labelledby="review-heading" className="animate-rise">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <h2 id="review-heading" className="font-display text-3xl font-semibold tracking-tight">
+          <h2 id="review-heading" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
             Review the extracted claims
           </h2>
-          <p className="mt-2 text-muted">
+          <p className="mt-3 text-lg leading-relaxed text-muted">
             Extraction can be imperfect. Edit wording, remove claims you don&apos;t need, and choose which ones to
             research. Opinions and predictions are unselected by default because a factual verdict may not fit them.
           </p>
@@ -78,7 +78,7 @@ export function ClaimReview({ claims, onChange, onBack, onResearch, researchDisa
           </p>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {claims.map((claim, index) => (
             <ClaimRow
               key={claim.id}
@@ -97,7 +97,7 @@ export function ClaimReview({ claims, onChange, onBack, onResearch, researchDisa
           type="button"
           onClick={addClaim}
           disabled={claims.length >= LIMITS.maxClaims}
-          className="rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
+          className="rounded-xl border border-border-strong bg-surface px-5 py-3 text-base font-medium shadow-card hover:bg-surface-muted disabled:opacity-50"
         >
           + Add a claim
         </button>
@@ -106,7 +106,7 @@ export function ClaimReview({ claims, onChange, onBack, onResearch, researchDisa
             type="button"
             onClick={onResearch}
             disabled={selectedCount === 0 || Boolean(researchDisabledReason)}
-            className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60 dark:text-background"
+            className="rounded-xl bg-accent px-6 py-3 text-base font-semibold text-white shadow-card transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60 dark:text-background"
           >
             Research {selectedCount} selected {selectedCount === 1 ? "claim" : "claims"}
           </button>
@@ -140,8 +140,8 @@ function ClaimRow({
 
   return (
     <li
-      className={`rounded-2xl border bg-surface p-4 shadow-sm transition sm:p-5 ${
-        claim.selected ? "border-accent/40 ring-1 ring-accent/15" : "border-border"
+      className={`rounded-2xl border bg-surface p-5 shadow-card transition sm:p-6 ${
+        claim.selected ? "border-accent/40 ring-2 ring-accent/10" : "border-border"
       }`}
     >
       <div className="flex items-start gap-3">
@@ -170,7 +170,7 @@ function ClaimRow({
                 onChange={(e) => setDraft(e.target.value)}
                 rows={2}
                 autoFocus
-                className="w-full rounded-lg border border-border-strong bg-background/60 p-2.5 text-[15px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring/30"
+                className="w-full rounded-lg border border-border-strong bg-background/60 p-3 text-[1.05rem] focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring/30"
               />
               <div className="mt-2 flex items-center gap-2">
                 <button
@@ -202,7 +202,7 @@ function ClaimRow({
               </div>
             </div>
           ) : (
-            <label htmlFor={checkboxId} className="block cursor-pointer text-[15px] leading-relaxed">
+            <label htmlFor={checkboxId} className="block cursor-pointer text-[1.05rem] leading-relaxed">
               {claim.text}
             </label>
           )}

@@ -23,12 +23,12 @@ export const STATUS_STYLE: Record<Status, { className: string; icon: string; blu
   },
 };
 
-export function StatusBadge({ status, size = "md" }: { status: Status; size?: "sm" | "md" }) {
+export function StatusBadge({ status, size = "md" }: { status: Status; size?: "sm" | "md" | "lg" }) {
   const s = STATUS_STYLE[status];
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border font-semibold ${s.className} ${
-        size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1 text-sm"
+        size === "sm" ? "px-2 py-0.5 text-xs" : size === "lg" ? "px-4 py-1.5 text-base shadow-card" : "px-3 py-1 text-sm"
       }`}
       title={s.blurb}
     >
@@ -46,10 +46,10 @@ const SUFFICIENCY_BARS: Record<Sufficiency, number> = { low: 1, moderate: 2, str
 export function SufficiencyMeter({ value }: { value: Sufficiency }) {
   const filled = SUFFICIENCY_BARS[value];
   return (
-    <span className="inline-flex items-center gap-2 text-xs text-muted" title="How much usable evidence was reviewed. This is not a probability that the claim is true.">
+    <span className="inline-flex items-center gap-2 text-sm text-muted" title="How much usable evidence was reviewed. This is not a probability that the claim is true.">
       <span className="flex items-end gap-0.5" aria-hidden="true">
         {[1, 2, 3].map((i) => (
-          <span key={i} className={`w-1.5 rounded-sm ${i <= filled ? "bg-foreground/70" : "bg-border-strong"}`} style={{ height: 4 + i * 3 }} />
+          <span key={i} className={`w-2 rounded-sm ${i <= filled ? "bg-foreground/70" : "bg-border-strong"}`} style={{ height: 4 + i * 3 }} />
         ))}
       </span>
       <span>

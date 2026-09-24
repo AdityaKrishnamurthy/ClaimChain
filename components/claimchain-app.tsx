@@ -117,10 +117,10 @@ export function ClaimChainApp({ mode }: { mode: string }) {
         <section aria-labelledby="research-heading" className="animate-rise">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-2xl">
-              <h2 id="research-heading" className="font-display text-3xl font-semibold tracking-tight">
+              <h2 id="research-heading" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
                 {busy ? "Researching claims" : "Evidence report"}
               </h2>
-              <p className="mt-2 text-muted">
+              <p className="mt-3 text-lg leading-relaxed text-muted">
                 Each status reflects only the sources reviewed below. Quotes are verbatim; the short readings beside them are
                 ClaimChain&apos;s interpretation.
               </p>
@@ -133,7 +133,7 @@ export function ClaimChainApp({ mode }: { mode: string }) {
               <code className="mx-1 font-mono">.example</code>domain and do not resolve.
             </p>
           )}
-          <div className="space-y-4">
+          <div className="space-y-6">
             {busy ? <ResearchProgress runs={runs} /> : <StatusOverview runs={runs} />}
             {runs.map((run, i) => (
               <ResultCard key={run.claim.id} run={run} index={i} onRetry={() => runClaim(run.claim, "none")} />

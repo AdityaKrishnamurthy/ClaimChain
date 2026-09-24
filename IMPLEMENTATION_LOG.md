@@ -90,3 +90,10 @@ Keep this file factual. Record only commands actually run and results actually o
 - TEST_MATRIX: T01–T22 each have at least one automated test (see `tests/`).
 - Known issues: see README "Known limitations".
 - Next step: Plan 009 requires user decisions (search provider, cost approval, API key) before any work.
+
+### 2026-10-30 — UI polish: theme toggle, branding, larger layout (user request, outside numbered plans)
+- Request: add a light/dark toggle (light by default), remove the Next.js logo from the favicon and the bottom-left corner, and make the UI larger and more polished.
+- Files changed: `components/theme-toggle.tsx` (new), `app/layout.tsx` (pre-paint theme script, `suppressHydrationWarning` on `<html>`), `app/globals.css` (dark tokens only under `[data-theme="dark"]`, Tailwind `dark:` variant bound to the attribute, card shadows, hero glow, base font 17px), `app/icon.svg` (new ClaimChain favicon; `app/favicon.ico` removed — it was the create-next-app default), `next.config.ts` (`devIndicators: false` hides the dev-tools badge), header/page/input/stepper/review/research/result/evidence/status/report/demo components (larger type and spacing, wider max-w-6xl column, 3-step hero), `tests/theme.test.tsx`.
+- Decisions: light is the default regardless of OS preference; a dark choice is saved in localStorage and applied by an inline script before first paint (no flash). The toggle renders its icon only after hydration (useSyncExternalStore with a null server snapshot). No new dependencies.
+- Commands run: `npm run check` (typecheck pass, lint clean, 14 files / 185 tests passed), `npm run build` (success; `/icon.svg` route generated), `next start` + curl: `<link rel="icon" href="/icon.svg…">` present, `/favicon.ico` 404, theme script inlined, compiled CSS contains `[data-theme=dark]` rules.
+- Manual checks: visual check in a browser NOT performed — the Claude in Chrome extension is still not connected.
