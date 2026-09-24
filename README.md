@@ -10,10 +10,25 @@ Requires Node.js 20.9+ (developed on Node 24) and npm.
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+cp .env.example .env.local   # then fill in GROQ_API_KEY and WIKIMEDIA_CONTACT
+npm run dev                  # http://localhost:3000
 ```
 
-Click **Load synthetic demo article → Extract claims → Research 4 selected claims**. No API keys are needed: the app runs in **demo mode** with deterministic synthetic fixtures.
+Paste any article, post, or thread → **Extract claims** → review/edit → **Research**. Each claim is searched on live English Wikipedia and assessed by an AI model on Groq (`openai/gpt-oss-120b` by default), then checked by ClaimChain's rules.
+
+## Live research
+
+| Setting (`.env.local`) | Purpose |
+|---|---|
+| `CLAIMCHAIN_SEARCH_PROVIDER=wikipedia` | Live search over English Wikipedia (free, no key). Each claim runs 2–4 searches, then the top 6 articles are fetched in full and excerpted. |
+| `CLAIMCHAIN_LLM_PROVIDER=groq` | Claim extraction (self-contained claims: "the mission" becomes "the Apollo 11 mission") and evidence assessment. |
+| `GROQ_API_KEY` | Server-side only; never sent to the browser or logged. |
+| `GROQ_MODEL` | Optional model override. |
+| `WIKIMEDIA_CONTACT` | Your email or project URL, sent in the User-Agent as Wikimedia's policy requires. **Without it Wikipedia allows ~10 requests/min — roughly one claim per minute.** With it, ~200/min. |
+
+ClaimChain paces Wikipedia requests (≤2 concurrent), waits out short `Retry-After` responses, and caches responses for an hour. If neither provider is configured, the app falls back to demo mode below — automated tests always use it.
+
+`npm run test:live` runs a few real claims end to end (needs `.env.local`; not part of `npm test`).
 
 | Command | What it does |
 |---|---|
@@ -24,9 +39,9 @@ Click **Load synthetic demo article → Extract claims → Research 4 selected c
 | `npm run build` / `npm start` | Production build / server |
 | `npm run check` | typecheck + lint + test |
 
-## Demo mode
+## Demo mode (tests and offline use)
 
-Only mock providers exist today (`lib/config.ts` → `getProviderMode()` returns `"mock"`):
+With `CLAIMCHAIN_SEARCH_PROVIDER` and `CLAIMCHAIN_LLM_PROVIDER` unset, the app uses mock providers:
 
 - **Claim extraction** uses a deterministic sentence splitter and classifier, not an LLM.
 - **Search** returns synthetic documents about **Riverton, a fictional town**. Every URL uses the reserved `.example` domain (RFC 2606) and does not resolve. Every source is badged "Synthetic demo source" in the UI and "SYNTHETIC DEMO FIXTURE" in exports.
@@ -73,7 +88,9 @@ Key modules: `lib/schemas/*` (zod contracts), `lib/providers/{llm,search}.ts` (s
 
 ## Known limitations
 
-- No live search or LLM provider yet (Plan 009 needs a chosen provider, approval of costs, and an API key).
+- Live search covers English Wikipedia only. It is strong on history, science, and well-known facts but weak on breaking news and viral posts from the last days or weeks; those often come back Unverified. A news search provider would close that gap (needs an API key).
+- Wikipedia articles are not independent of one another and can change; follow their cited references for anything important.
+- Statuses are proposed by an AI model and constrained by rules; read the excerpts before relying on one.
 - Extraction is sentence-level; compound sentences are flagged rather than split.
 - Syndication detection only catches near-identical text; sources not grouped are marked independence "unknown", not "independent".
 - `safeFetch` validates DNS before connecting but the HTTP client re-resolves, so DNS rebinding is not fully prevented.

@@ -63,7 +63,3 @@ function toRawResult(doc: MockDocument): RawSearchResult {
   if (doc.access === "snippet_only") return { ...base, snippet };
   return { ...base, snippet, content: doc.content, contentStatus: "fetched" };
 }
-
-export function getSearchProvider(simulate: Simulation = "none"): SearchProvider {
-  return new MockSearchProvider(simulate);
-}

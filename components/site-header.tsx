@@ -33,6 +33,16 @@ export function SiteHeader({ mode }: { mode: string }) {
             <span className="sm:hidden">Demo</span>
           </span>
           )}
+          {mode === "live" && (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border border-supported/30 bg-supported-soft px-3 py-1.5 text-sm font-medium text-supported"
+              title="Claims are researched against live English Wikipedia and assessed by an AI model, then checked by ClaimChain's rules."
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-supported" aria-hidden="true" />
+              <span className="hidden sm:inline">Live research · Wikipedia</span>
+              <span className="sm:hidden">Live</span>
+            </span>
+          )}
           <ThemeToggle />
         </div>
       </div>

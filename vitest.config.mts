@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.{ts,tsx}"],
+    // Live-provider checks hit real APIs; run them explicitly with `npm run test:live`.
+    exclude: ["tests/live/**", "node_modules/**"],
     setupFiles: ["tests/setup.ts"],
   },
 });

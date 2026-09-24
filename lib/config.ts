@@ -11,11 +11,12 @@ export const LIMITS = {
   maxQueriesPerClaim: 4,
   maxResultsPerQuery: 5,
   maxSourcesPerClaim: 6,
-  maxExcerptsPerSource: 2,
+  maxExcerptsPerSource: 3,
   maxExcerptChars: 600,
-  maxSourceTextChars: 20_000,
+  // Long reference pages (e.g. Wikipedia) are scanned whole for excerpts; only excerpts reach the model.
+  maxSourceTextChars: 150_000,
   maxSnippetChars: 500,
-  searchTimeoutMs: 8_000,
+  searchTimeoutMs: 15_000,
   searchMaxRetries: 2,
   llmTimeoutMs: 20_000,
   llmMaxRetries: 1,
@@ -24,13 +25,28 @@ export const LIMITS = {
   fetchMaxRedirects: 3,
 } as const;
 
-export type ProviderMode = "mock";
+export type ProviderMode = "mock" | "live";
+export type SearchProviderName = "mock" | "wikipedia";
+export type LlmProviderName = "mock" | "groq";
+
+export interface ProviderSettings {
+  search: SearchProviderName;
+  llm: LlmProviderName;
+}
 
 /**
- * Server-only: which providers are active. Only "mock" exists until a live
- * provider is approved (plan 009). Never import this into client components
- * for secrets — it only exposes the mode name.
+ * Server-only: which providers are active, from CLAIMCHAIN_SEARCH_PROVIDER and
+ * CLAIMCHAIN_LLM_PROVIDER. Unset or unknown values fall back to "mock" so tests
+ * and fresh checkouts never touch the network. Only provider names are exposed
+ * here; API keys are read inside the provider modules.
  */
+export function getProviderSettings(): ProviderSettings {
+  const search = process.env.CLAIMCHAIN_SEARCH_PROVIDER === "wikipedia" ? "wikipedia" : "mock";
+  const llm = process.env.CLAIMCHAIN_LLM_PROVIDER === "groq" ? "groq" : "mock";
+  return { search, llm };
+}
+
+/** "mock" only when search uses the synthetic fixtures; otherwise sources are real. */
 export function getProviderMode(): ProviderMode {
-  return "mock";
+  return getProviderSettings().search === "mock" ? "mock" : "live";
 }

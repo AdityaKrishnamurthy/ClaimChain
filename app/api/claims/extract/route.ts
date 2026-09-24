@@ -1,6 +1,6 @@
 import { getProviderMode } from "@/lib/config";
 import { extractClaims, InputValidationError } from "@/lib/claims/extract";
-import { getClaimExtractor } from "@/lib/providers/llm";
+import { getClaimExtractor } from "@/lib/providers/registry";
 import { BodyTooLargeError, errorResponse, jsonError, jsonOk, rateLimitResponse, readJsonBody } from "@/lib/server/respond";
 import type { ExtractResponse } from "@/lib/schemas/api";
 

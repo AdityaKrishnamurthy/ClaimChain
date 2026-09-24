@@ -1,0 +1,41 @@
+import { getProviderSettings } from "@/lib/config";
+import { GroqClaimAssessor, GroqClaimExtractor, groqModel } from "@/lib/providers/groq";
+import { type ClaimAssessorModel, type ClaimExtractorModel, MockClaimAssessor, MockClaimExtractor } from "@/lib/providers/llm";
+import { MockSearchProvider, type SearchProvider, type Simulation } from "@/lib/providers/search";
+import { createWikipediaPageFetcher, WikipediaSearchProvider } from "@/lib/providers/wikipedia";
+import type { PageFetcher } from "@/lib/research/run-search";
+
+/** Server-only factories: pick the configured provider for each role. */
+
+export function getClaimExtractor(): ClaimExtractorModel {
+  return getProviderSettings().llm === "groq" ? new GroqClaimExtractor() : new MockClaimExtractor();
+}
+
+export function getClaimAssessor(): ClaimAssessorModel {
+  return getProviderSettings().llm === "groq" ? new GroqClaimAssessor() : new MockClaimAssessor();
+}
+
+/** Failure simulation applies only to the synthetic demo provider. */
+export function getSearchProvider(simulate: Simulation = "none"): SearchProvider {
+  return getProviderSettings().search === "wikipedia" ? new WikipediaSearchProvider() : new MockSearchProvider(simulate);
+}
+
+export function getPageFetcher(): PageFetcher | undefined {
+  return getProviderSettings().search === "wikipedia" ? createWikipediaPageFetcher() : undefined;
+}
+
+/** Caveats that apply to every assessment made with the configured providers. */
+export function providerLimitations(): string[] {
+  const { search, llm } = getProviderSettings();
+  const out: string[] = [];
+  if (search === "mock") out.push("Demo mode: all evidence comes from synthetic fixtures about a fictional town, not real sources.");
+  if (search === "wikipedia") {
+    out.push(
+      "Sources are limited to English Wikipedia articles found by keyword search. Coverage is not exhaustive, articles can change, and they are not fully independent of one another — check the cited references for anything important.",
+    );
+  }
+  if (llm === "groq") {
+    out.push(`Stances were proposed by an AI model (${groqModel()} via Groq) and checked by ClaimChain's rules. Read the excerpts before relying on the status.`);
+  }
+  return out;
+}
