@@ -11,6 +11,11 @@ import type { RawSearchResult } from "@/lib/schemas/source";
 export interface SearchProvider {
   readonly name: string;
   readonly isMock: boolean;
+  /**
+   * Overall time budget per search. Providers that queue requests set a larger
+   * budget and time each HTTP request themselves, so waiting in line is not a timeout.
+   */
+  readonly timeoutMs?: number;
   search(query: string, opts: { signal: AbortSignal; limit: number; queryIndex: number }): Promise<RawSearchResult[]>;
 }
 

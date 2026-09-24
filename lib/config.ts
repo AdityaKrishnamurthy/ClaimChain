@@ -21,6 +21,8 @@ export const LIMITS = {
   llmTimeoutMs: 20_000,
   llmMaxRetries: 1,
   fetchTimeoutMs: 8_000,
+  /** Total budget for a paced provider call, including time spent waiting in its request queue. */
+  providerQueueTimeoutMs: 90_000,
   fetchMaxBytes: 1_000_000,
   fetchMaxRedirects: 3,
 } as const;

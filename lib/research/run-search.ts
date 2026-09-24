@@ -90,7 +90,7 @@ export async function researchClaim(
         () =>
           withTimeout(
             (signal) => provider.search(query, { signal, limit: LIMITS.maxResultsPerQuery, queryIndex }),
-            LIMITS.searchTimeoutMs,
+            provider.timeoutMs ?? LIMITS.searchTimeoutMs,
             "Search",
           ),
         {

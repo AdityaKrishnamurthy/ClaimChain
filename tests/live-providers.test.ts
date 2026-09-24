@@ -203,3 +203,47 @@ describe("excerpt selection on long reference pages", () => {
     expect(excerpts.map((e) => e.text)).toContain("Eagle landing in the Sea of Tranquility on July 20 at 20:17 UTC was watched worldwide.");
   });
 });
+
+describe("request pacing and timeouts", () => {
+  it("does not count time spent queued behind other requests as a timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      // Each response takes 3 s; with at most 2 concurrent, the 5th request waits ~6 s in the queue.
+      const fetchFn = vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((resolve, reject) => {
+            const t = setTimeout(() => resolve(json({ query: { search: [] } })), 3_000);
+            init.signal?.addEventListener("abort", () => {
+              clearTimeout(t);
+              reject(new DOMException("aborted", "AbortError"));
+            });
+          }),
+      );
+      const provider = new WikipediaSearchProvider(fetchFn as unknown as typeof fetch);
+      const all = Promise.allSettled([1, 2, 3, 4, 5].map((i) => provider.search(`query ${i}`, { signal: signal(), limit: 5 })));
+      await vi.advanceTimersByTimeAsync(20_000);
+      const results = await all;
+      expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled", "fulfilled", "fulfilled", "fulfilled"]);
+      expect(provider.timeoutMs).toBeGreaterThan(20_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("times out a single slow request after it starts", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+          }),
+      );
+      const pending = new WikipediaSearchProvider(fetchFn as unknown as typeof fetch).search("slow", { signal: signal(), limit: 5 }).catch((e) => e);
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect((await pending).kind).toBe("timeout");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

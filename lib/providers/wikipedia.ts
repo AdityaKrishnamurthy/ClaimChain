@@ -110,13 +110,18 @@ async function getJson(params: Record<string, string>, signal: AbortSignal, fetc
 
   for (let attempt = 0; ; attempt++) {
     await acquire(signal);
+    // The per-request timeout starts only once the request leaves the queue.
+    const timeout = new AbortController();
+    const timer = setTimeout(() => timeout.abort(), LIMITS.fetchTimeoutMs);
+    const requestSignal = AbortSignal.any([signal, timeout.signal]);
     let res: Response;
     try {
-      res = await fetchFn(url, { signal, headers: { "User-Agent": userAgent(), Accept: "application/json" } });
+      res = await fetchFn(url, { signal: requestSignal, headers: { "User-Agent": userAgent(), Accept: "application/json" } });
     } catch (err) {
-      if (signal.aborted) throw new ProviderError("timeout", "Wikipedia request aborted");
+      if (requestSignal.aborted) throw new ProviderError("timeout", "Wikipedia request timed out");
       throw new ProviderError("provider_error", `Wikipedia request failed: ${(err as Error).name}`);
     } finally {
+      clearTimeout(timer);
       release();
     }
 
@@ -180,6 +185,7 @@ interface SearchPayload {
 export class WikipediaSearchProvider implements SearchProvider {
   readonly name = "wikipedia";
   readonly isMock = false;
+  readonly timeoutMs = LIMITS.providerQueueTimeoutMs;
 
   constructor(private readonly fetchFn: FetchFn = fetch) {}
 
@@ -215,7 +221,8 @@ export function createWikipediaPageFetcher(fetchFn: FetchFn = fetch): PageFetche
     const title = titleFromUrl(url);
     if (!title) throw new UnsafeUrlError("Only en.wikipedia.org article URLs can be fetched");
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), LIMITS.fetchTimeoutMs);
+    // Overall budget including queueing; each HTTP request has its own shorter timeout.
+    const timer = setTimeout(() => controller.abort(), LIMITS.providerQueueTimeoutMs);
     try {
       const data = (await getJson(
         { action: "query", prop: "extracts", explaintext: "1", redirects: "1", titles: title },
