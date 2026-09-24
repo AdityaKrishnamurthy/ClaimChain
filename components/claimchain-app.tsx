@@ -28,6 +28,7 @@ export function ClaimChainApp({ mode }: { mode: string }) {
   const [text, setText] = useState("");
   const [inputError, setInputError] = useState<string>();
   const [extracting, setExtracting] = useState(false);
+  const [extractNotice, setExtractNotice] = useState<string>();
   const [claims, setClaims] = useState<ReviewClaim[]>([]);
   const [runs, setRuns] = useState<ClaimRun[]>([]);
   const [simulate, setSimulate] = useState<Simulation>("none");
@@ -74,6 +75,7 @@ export function ClaimChainApp({ mode }: { mode: string }) {
     try {
       const res = await extractClaimsRequest(text);
       setClaims(toReviewClaims(res.claims));
+      setExtractNotice(res.notice);
       setStage("review");
     } catch (err) {
       setInputError(err instanceof ClientApiError ? err.message : "Claim extraction failed unexpectedly.");
@@ -109,6 +111,11 @@ export function ClaimChainApp({ mode }: { mode: string }) {
       )}
       {stage === "review" && (
         <>
+          {extractNotice && (
+            <p role="status" className="mb-6 rounded-2xl border border-mixed/30 bg-mixed-soft px-5 py-4 text-[0.95rem] text-foreground">
+              <strong className="text-mixed">Basic extraction used.</strong> {extractNotice}
+            </p>
+          )}
           <ClaimReview claims={claims} onChange={setClaims} onBack={() => setStage("input")} onResearch={handleResearch} />
           {isDemo && <DemoControls value={simulate} onChange={setSimulate} />}
         </>

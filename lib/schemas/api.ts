@@ -28,6 +28,8 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 export const ExtractResponseSchema = z.object({
   claims: z.array(ClaimSchema),
   mode: z.string(),
+  /** Set when the AI extractor failed and the offline sentence splitter was used instead. */
+  notice: z.string().optional(),
 });
 export type ExtractResponse = z.infer<typeof ExtractResponseSchema>;
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/claims/extract/route";
 import { DEMO_ARTICLE } from "@/lib/demo/fixtures";
 
@@ -35,5 +35,25 @@ describe("POST /api/claims/extract", () => {
     const res = await post({ text: "a".repeat(70_000) });
     expect(res.status).toBe(400);
     expect((await res.json()).error.message).toMatch(/too large/);
+  });
+});
+
+describe("live extractor fallback", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("falls back to the offline splitter with a notice when the AI extractor fails", async () => {
+    vi.stubEnv("CLAIMCHAIN_LLM_PROVIDER", "groq");
+    vi.stubEnv("GROQ_API_KEY", ""); // forces a config ProviderError without any network call
+    const res = await POST(
+      new Request("http://localhost/api/claims/extract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.200" },
+        body: JSON.stringify({ text: "Apollo 11 landed on the Moon in July 1969. The crew returned on July 24." }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.claims).toHaveLength(2);
+    expect(body.notice).toMatch(/AI claim extractor was unavailable/);
   });
 });
