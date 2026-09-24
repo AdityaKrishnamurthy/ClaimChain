@@ -244,3 +244,35 @@ describe("POST /api/claims/assess", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("single-publisher evidence", () => {
+  it("caps sufficiency at moderate when every cited excerpt comes from one publisher", async () => {
+    const claim = { id: "c1", text: "The Apollo 11 mission landed on the Moon on July 20, 1969.", checkability: "checkable" as const };
+    const mk = (n: number) => ({
+      id: `s${n}`,
+      url: `https://en.wikipedia.org/wiki/Article_${n}`,
+      title: `Article ${n}`,
+      publisher: "Wikipedia",
+      retrievedAt: "2026-11-01T00:00:00.000Z",
+      retrievalStatus: "success" as const,
+      independenceGroup: `g${n}`,
+      excerpts: [{ id: `s${n}#e1`, text: `Apollo 11 landed on the Moon on July 20, 1969 (article ${n}).`, origin: "page" as const, supports: "unclear" as const, rationale: "" }],
+    });
+    const sources = [mk(1), mk(2), mk(3)];
+    const model: ClaimAssessorModel = {
+      name: "agreeable",
+      assess: async () => ({
+        status: "Supported",
+        summary: "Supported by the sources reviewed.",
+        evidence: sources.map((s) => ({ evidenceId: s.excerpts[0].id, stance: "supports", rationale: "States the date." })),
+        limitations: [],
+        evidenceSufficiency: "strong",
+        needsMoreResearch: false,
+      }),
+    };
+    const { assessment } = await assessClaim(claim, sources, [], model);
+    expect(assessment.status).toBe("Supported");
+    expect(assessment.evidenceSufficiency).toBe("moderate");
+    expect(assessment.limitations.join(" ")).toMatch(/one publisher \(Wikipedia\)/);
+  });
+});

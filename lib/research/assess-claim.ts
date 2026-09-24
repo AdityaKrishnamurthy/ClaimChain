@@ -210,7 +210,13 @@ export async function assessClaim(
   const dominant = Math.max(supGroups, conGroups);
   const onlySnippets = [...supportingEvidenceIds, ...contradictingEvidenceIds].every((id) => known.get(id)?.origin === "provider_snippet");
   let cap: Sufficiency = dominant >= 2 ? "strong" : dominant === 1 ? "moderate" : "low";
-  if (status === "Mixed" || status === "Unverified" || onlySnippets) cap = SUFFICIENCY_RANK[cap] > 1 ? "moderate" : cap;
+  // Several articles from one publisher (e.g. all Wikipedia) are not independent confirmation.
+  const citedPublishers = new Set([...supportingEvidenceIds, ...contradictingEvidenceIds].map((id) => known.get(id)?.publisher ?? id));
+  const singlePublisher = citedPublishers.size === 1 ? known.get([...supportingEvidenceIds, ...contradictingEvidenceIds][0])?.publisher : undefined;
+  if (status === "Mixed" || status === "Unverified" || onlySnippets || singlePublisher) cap = SUFFICIENCY_RANK[cap] > 1 ? "moderate" : cap;
+  if (singlePublisher && dominant >= 2) {
+    limitations.push(`All cited evidence comes from one publisher (${singlePublisher}), so evidence sufficiency is capped at moderate.`);
+  }
   if (!checkable || dominant === 0) cap = "low";
   const evidenceSufficiency = SUFFICIENCY_RANK[output.evidenceSufficiency] <= SUFFICIENCY_RANK[cap] ? output.evidenceSufficiency : cap;
 
