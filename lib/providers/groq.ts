@@ -17,6 +17,39 @@ export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
 type FetchFn = typeof fetch;
 
+/** Free-tier Groq limits tokens per minute; keep calls few and wait out short limits. */
+const MAX_CONCURRENT = 2;
+const MAX_RATE_LIMIT_RETRIES = 2;
+const MAX_RETRY_WAIT_MS = 10_000;
+
+let active = 0;
+const waiters: (() => void)[] = [];
+
+async function acquire() {
+  while (active >= MAX_CONCURRENT) await new Promise<void>((resolve) => waiters.push(resolve));
+  active++;
+}
+
+function release() {
+  active--;
+  waiters.shift()?.();
+}
+
+function sleep(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new ProviderError("timeout", "Groq request aborted"));
+    }, { once: true });
+  });
+}
+
+function retryAfterMs(res: Response): number | undefined {
+  const seconds = Number(res.headers.get("retry-after"));
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds * 1_000) : undefined;
+}
+
 export function groqModel(): string {
   return process.env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL;
 }
@@ -30,10 +63,26 @@ interface ChatOptions {
 }
 
 /** Returns the assistant message text (expected to be a JSON object string). */
-export async function groqChat({ system, user, signal, maxTokens, fetchFn = fetch }: ChatOptions): Promise<string> {
+export async function groqChat(opts: ChatOptions): Promise<string> {
   const key = process.env.GROQ_API_KEY?.trim();
   if (!key) throw new ProviderError("config", "GROQ_API_KEY is not set");
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await acquire();
+      try {
+        return await groqChatOnce(opts, key);
+      } finally {
+        release();
+      }
+    } catch (err) {
+      const wait = err instanceof ProviderError && err.kind === "rate_limited" ? (err.retryAfterMs ?? 2_000 * 2 ** attempt) : undefined;
+      if (wait === undefined || attempt >= MAX_RATE_LIMIT_RETRIES || wait > MAX_RETRY_WAIT_MS) throw err;
+      await sleep(wait, opts.signal);
+    }
+  }
+}
 
+async function groqChatOnce({ system, user, signal, maxTokens, fetchFn = fetch }: ChatOptions, key: string): Promise<string> {
   let res: Response;
   try {
     res = await fetchFn(ENDPOINT, {
@@ -58,10 +107,7 @@ export async function groqChat({ system, user, signal, maxTokens, fetchFn = fetc
   }
 
   if (res.status === 401 || res.status === 403) throw new ProviderError("config", "Groq rejected the API key");
-  if (res.status === 429) {
-    const retryAfter = Number(res.headers.get("retry-after"));
-    throw new ProviderError("rate_limited", "Groq rate limit", Number.isFinite(retryAfter) ? retryAfter * 1_000 : undefined);
-  }
+  if (res.status === 429) throw new ProviderError("rate_limited", "Groq rate limit", retryAfterMs(res));
   // 400 with json_validate_failed means the model produced invalid JSON.
   if (res.status === 400) throw new ProviderError("malformed", "Groq could not produce valid JSON");
   if (!res.ok) throw new ProviderError("provider_error", `Groq returned HTTP ${res.status}`);

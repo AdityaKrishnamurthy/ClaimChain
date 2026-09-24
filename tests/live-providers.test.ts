@@ -162,7 +162,7 @@ describe("Groq client", () => {
     [500, "provider_error"],
   ])("maps HTTP %i to a %s ProviderError without leaking the body", async (status, kind) => {
     vi.stubEnv("GROQ_API_KEY", "test-key");
-    const fetchFn = vi.fn(async () => new Response("upstream detail: key test-key", { status }));
+    const fetchFn = vi.fn(async () => new Response("upstream detail: key test-key", { status, headers: { "Retry-After": "60" } }));
     const err = (await new GroqClaimAssessor(fetchFn).assess({ claim: "c", evidence: [] }, { signal: signal() }).catch((e) => e)) as ProviderError;
     expect(err).toBeInstanceOf(ProviderError);
     expect(err.kind).toBe(kind);
@@ -245,5 +245,33 @@ describe("request pacing and timeouts", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("Groq rate-limit backoff", () => {
+  it("waits out a short Retry-After and retries", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key");
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi
+        .fn()
+        .mockResolvedValueOnce(new Response("slow down", { status: 429, headers: { "Retry-After": "3" } }))
+        .mockResolvedValueOnce(json({ choices: [{ message: { content: "{}" } }] }));
+      const pending = groqChat({ system: "s", user: "u", signal: signal(), maxTokens: 10, fetchFn });
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(await pending).toBe("{}");
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives up with RATE_LIMITED when asked to wait too long", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key");
+    const fetchFn = vi.fn(async () => new Response("no", { status: 429, headers: { "Retry-After": "60" } }));
+    const err = (await groqChat({ system: "s", user: "u", signal: signal(), maxTokens: 10, fetchFn }).catch((e) => e)) as ProviderError;
+    expect(err.kind).toBe("rate_limited");
+    expect(err.retryAfterMs).toBe(60_000);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });

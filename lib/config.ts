@@ -18,7 +18,8 @@ export const LIMITS = {
   maxSnippetChars: 500,
   searchTimeoutMs: 15_000,
   searchMaxRetries: 2,
-  llmTimeoutMs: 20_000,
+  // Covers waiting out a short provider rate limit (see lib/providers/groq.ts).
+  llmTimeoutMs: 45_000,
   llmMaxRetries: 1,
   fetchTimeoutMs: 8_000,
   /** Total budget for a paced provider call, including time spent waiting in its request queue. */
