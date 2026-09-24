@@ -7,3 +7,6 @@ afterEach(async () => {
   const { cleanup } = await import("@testing-library/react");
   cleanup();
 });
+
+// Route tests give each scenario its own client via x-forwarded-for, as a trusted proxy would.
+process.env.CLAIMCHAIN_TRUST_PROXY = "1";

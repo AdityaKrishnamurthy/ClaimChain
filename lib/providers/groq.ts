@@ -22,6 +22,37 @@ const MAX_CONCURRENT = 2;
 const MAX_RATE_LIMIT_RETRIES = 2;
 const MAX_RETRY_WAIT_MS = 10_000;
 
+/**
+ * Hard ceiling on Groq calls per hour across all users of this server, so a
+ * public deployment can't drain the key's quota. CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR
+ * overrides the default.
+ */
+const DEFAULT_MAX_CALLS_PER_HOUR = 300;
+const HOUR_MS = 60 * 60 * 1_000;
+const budget = { windowStart: 0, used: 0 };
+
+function maxCallsPerHour(): number {
+  const n = Number(process.env.CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR);
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_MAX_CALLS_PER_HOUR;
+}
+
+function spendBudget(now = Date.now()) {
+  if (now - budget.windowStart >= HOUR_MS) {
+    budget.windowStart = now;
+    budget.used = 0;
+  }
+  if (budget.used >= maxCallsPerHour()) {
+    throw new ProviderError("rate_limited", "Hourly AI call budget reached", budget.windowStart + HOUR_MS - now);
+  }
+  budget.used++;
+}
+
+/** Test hook. */
+export function resetGroqBudget() {
+  budget.windowStart = 0;
+  budget.used = 0;
+}
+
 let active = 0;
 const waiters: (() => void)[] = [];
 
@@ -68,6 +99,7 @@ export async function groqChat(opts: ChatOptions): Promise<string> {
   if (!key) throw new ProviderError("config", "GROQ_API_KEY is not set");
   for (let attempt = 0; ; attempt++) {
     try {
+      spendBudget();
       await acquire();
       try {
         return await groqChatOnce(opts, key);

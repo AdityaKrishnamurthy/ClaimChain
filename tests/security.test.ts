@@ -167,3 +167,40 @@ describe("security headers", () => {
     expect(nextConfig.poweredByHeader).toBe(false);
   });
 });
+
+describe("deployment hardening", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("ignores spoofable forwarding headers unless a trusted proxy is configured", async () => {
+    const { clientKey } = await import("@/lib/server/rate-limit");
+    const spoofed = new Request("http://localhost/x", { headers: { "x-forwarded-for": "203.0.113.9" } });
+    vi.stubEnv("CLAIMCHAIN_TRUST_PROXY", "");
+    expect(clientKey(spoofed)).toBe("shared");
+    vi.stubEnv("CLAIMCHAIN_TRUST_PROXY", "1");
+    expect(clientKey(spoofed)).toBe("203.0.113.9");
+  });
+
+  it("stops calling Groq once the hourly budget is spent", async () => {
+    const { groqChat, resetGroqBudget } = await import("@/lib/providers/groq");
+    resetGroqBudget();
+    vi.stubEnv("GROQ_API_KEY", "test-key");
+    vi.stubEnv("CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR", "2");
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] })));
+    const call = () => groqChat({ system: "s", user: "u", signal: new AbortController().signal, maxTokens: 5, fetchFn });
+    await call();
+    await call();
+    const err = (await call().catch((e) => e)) as ProviderError;
+    expect(err.kind).toBe("rate_limited");
+    expect(err.retryAfterMs).toBeGreaterThan(0);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    resetGroqBudget();
+  });
+
+  it("sends a Content-Security-Policy that blocks other origins", async () => {
+    const rules = await nextConfig.headers!();
+    const csp = rules[0].headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+    for (const directive of ["default-src 'self'", "connect-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'"]) {
+      expect(csp).toContain(directive);
+    }
+  });
+});
