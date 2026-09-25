@@ -1,5 +1,7 @@
 # ClaimChain
 
+[![CI](https://github.com/AdityaKrishnamurthy/ClaimChain/actions/workflows/ci.yml/badge.svg)](https://github.com/AdityaKrishnamurthy/ClaimChain/actions/workflows/ci.yml)
+
 ClaimChain is an evidence-first claim research assistant. Paste an article or post; it extracts individual, checkable claims, lets you edit them, gathers sources, and reports each claim as **Supported**, **Disputed**, **Mixed**, or **Unverified** — with verbatim excerpts, source links, evidence sufficiency, and limitations on display.
 
 It is a research aid, not an authority. Statuses describe *the sources reviewed*, not proven truth, and **Unverified never means false**.
