@@ -120,3 +120,9 @@ Keep this file factual. Record only commands actually run and results actually o
 - Drift check: Node 24.13.1, npm 11.8.0. The first check failed because next was missing. After installing from the lockfile, typecheck and lint passed and 227 tests passed in 15 files. The GitHub repository was already public. The environment-file history check returned no commits.
 - Final verification: npm run check passed typecheck, lint, and 228 tests in 15 files. The one-call budget test passed with one stubbed live call and zero provider calls during the demo. npm run build stopped on SecurityFatalError with Next.js 16.4.3 and passed after updating to 16.4.5. npm audit --omit=dev found 0 vulnerabilities. The full npm install audit reported 7 moderate and 1 critical finding in the development dependency graph.
 - Vercel deployment, live claim verification and duration measurement, and GIF recording await owner setup. Vercel Hobby with Fluid Compute allows 300 seconds per function invocation. The in-memory Groq budget applies per process.
+
+### 2026-12-06 - Plan 011 (FEVER evaluation)
+- Verified 100 unique claim IDs and texts against the published FEVER shared-task development data. The sample contains 34 Supported, 33 Disputed, and 33 Unverified gold labels.
+- Added a sequential evaluation runner using the live pipeline, with per-claim JSONL and a companion metrics file. Added tsx as a dev dependency to resolve the existing tsconfig aliases when running the TypeScript CLI.
+- npm run check passed typecheck, lint, and 229 tests in 16 files. npm run eval -- --limit 100 --validate passed with the documented class counts.
+- npm run eval -- --limit 100 exited 1: Set these variables in the process environment before running live evaluation: GROQ_API_KEY, WIKIMEDIA_CONTACT. Live agreement, false-Supported rate, and manual failure analysis are pending.

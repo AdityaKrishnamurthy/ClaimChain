@@ -122,6 +122,10 @@ Key modules: `lib/schemas/*` (zod contracts), `lib/providers/{llm,search}.ts` (s
 - The CSP allows inline scripts (no nonces, so the page shell can stay prerendered). The API rate limiter and AI budget are in-memory and per process.
 - See `IMPLEMENTATION_LOG.md` for every milestone's commands, results, and open issues.
 
+## Evaluation
+
+The FEVER benchmark contains 100 labelled claims and reports verdict agreement, false-Supported rate, and evidence and latency metrics. Live results are pending the first credentialed run. [Evaluation instructions and limits](docs/evaluation.md)
+
 ## Project documents
 
 - `PRD.md`, `DESIGN.md` — requirements and architecture

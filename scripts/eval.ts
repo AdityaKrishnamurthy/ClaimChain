@@ -10,6 +10,7 @@ import { assessClaim } from "@/lib/research/assess-claim";
 import { researchClaim, toSearchResponse } from "@/lib/research/run-search";
 import { ClaimSchema } from "@/lib/schemas/claim";
 import type { Assessment } from "@/lib/schemas/assessment";
+import { summarizeEvaluation } from "./eval-metrics";
 import type { SearchResponse } from "@/lib/schemas/api";
 
 const GOLD = { SUPPORTS: "Supported", REFUTES: "Disputed", "NOT ENOUGH INFO": "Unverified" } as const;
@@ -67,6 +68,7 @@ async function main() {
   await writeFile(file, "", { flag: "wx" });
   console.log(`Running ${selected.length} FEVER claims with ${groqModel()}. Results: ${file}`);
 
+  const results: EvalResult[] = [];
   for (const row of selected) {
     const started = performance.now();
     let llmCalls = 0;
@@ -97,11 +99,23 @@ async function main() {
       error = { code, message: publicMessageFor(code) };
     }
     const result: EvalResult = { row, search, assessment, error, elapsedMs: performance.now() - started, llmCalls };
+    results.push(result);
     await appendFile(file, `${JSON.stringify(result)}\n`);
     console.log(`${row.id}: ${assessment?.status ?? error?.code ?? "INTERNAL"}`);
-    if (error?.code === "BUDGET_EXHAUSTED") {
-      throw new ProviderError("budget_exhausted", "The evaluation exhausted its Groq call budget. Partial results were saved.");
-    }
+    if (error?.code === "BUDGET_EXHAUSTED") break;
+  }
+
+  const metrics = {
+    model: groqModel(),
+    startedAt,
+    requestedClaims: limit,
+    ...summarizeEvaluation(results),
+  };
+  const metricsFile = file.replace(/\.jsonl$/, ".metrics.json");
+  await writeFile(metricsFile, `${JSON.stringify(metrics, null, 2)}\n`, { flag: "wx" });
+  console.log(`Metrics: ${metricsFile}`);
+  if (results.at(-1)?.error?.code === "BUDGET_EXHAUSTED") {
+    throw new ProviderError("budget_exhausted", "The evaluation exhausted its Groq call budget. Partial results and metrics were saved.");
   }
 }
 
