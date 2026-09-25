@@ -46,14 +46,15 @@ export async function postJson<T>(url: string, body: unknown, schema: z.ZodType<
   return parsed.data;
 }
 
-export const extractClaimsRequest = (text: string) => postJson("/api/claims/extract", { text }, ExtractResponseSchema);
+export const extractClaimsRequest = (text: string, demo = false) =>
+  postJson("/api/claims/extract", { text, demo }, ExtractResponseSchema);
 
-export const searchClaimRequest = (claim: Claim, simulate: Simulation = "none") =>
-  postJson("/api/research/search", { claim, simulate }, SearchResponseSchema);
+export const searchClaimRequest = (claim: Claim, simulate: Simulation = "none", demo = false) =>
+  postJson("/api/research/search", { claim, simulate, demo }, SearchResponseSchema);
 
-export const assessClaimRequest = (claim: Claim, search: SearchResponse) =>
+export const assessClaimRequest = (claim: Claim, search: SearchResponse, demo = false) =>
   postJson(
     "/api/claims/assess",
-    { claim, sources: search.sources, failures: search.failures, queriesRun: search.queries.length },
+    { claim, demo, sources: search.sources, failures: search.failures, queriesRun: search.queries.length },
     AssessResponseSchema,
   );

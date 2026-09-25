@@ -190,7 +190,7 @@ describe("deployment hardening", () => {
     await call();
     await call();
     const err = (await call().catch((e) => e)) as ProviderError;
-    expect(err.kind).toBe("rate_limited");
+    expect(err.kind).toBe("budget_exhausted");
     expect(err.retryAfterMs).toBeGreaterThan(0);
     expect(fetchFn).toHaveBeenCalledTimes(2);
     resetGroqBudget();

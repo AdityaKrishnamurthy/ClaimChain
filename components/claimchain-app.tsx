@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { ClaimReview, type ReviewClaim, toClaim, toReviewClaims } from "@/components/claim-review";
 import { DemoControls } from "@/components/demo-controls";
@@ -28,10 +29,19 @@ function toRunError(err: unknown, stage: "search" | "assess"): ClaimRun["error"]
   return { code: "INTERNAL", message: "Research failed unexpectedly.", stage };
 }
 
-export function ClaimChainApp({ mode }: { mode: string }) {
+function DemoLink() {
+  return (
+    <Link href="/?demo=1" prefetch={false} className="mb-4 inline-block font-semibold text-accent underline">
+      Try the synthetic demo article
+    </Link>
+  );
+}
+
+export function ClaimChainApp({ mode, demo = false }: { mode: string; demo?: boolean }) {
   const [stage, setStage] = useState<Stage>("input");
   const [text, setText] = useState("");
   const [inputError, setInputError] = useState<string>();
+  const [inputBudgetExhausted, setInputBudgetExhausted] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractNotice, setExtractNotice] = useState<string>();
   const [claims, setClaims] = useState<ReviewClaim[]>([]);
@@ -47,7 +57,7 @@ export function ClaimChainApp({ mode }: { mode: string }) {
     async (claim: Claim, sim: Simulation) => {
       patchRun(claim.id, { phase: "searching", error: undefined, search: undefined, sources: undefined, assessment: undefined });
       try {
-        const search = await searchClaimRequest(claim, sim);
+        const search = await searchClaimRequest(claim, sim, demo);
         if (search.researchStatus === "failed") {
           const first = search.failures[0];
           patchRun(claim.id, {
@@ -59,7 +69,7 @@ export function ClaimChainApp({ mode }: { mode: string }) {
         }
         patchRun(claim.id, { phase: "assessing", search, sources: search.sources });
         try {
-          const { assessment, sources } = await assessClaimRequest(claim, search);
+          const { assessment, sources } = await assessClaimRequest(claim, search, demo);
           patchRun(claim.id, { phase: "done", assessment, sources });
         } catch (err) {
           // Keep the retrieved sources visible; only the assessment step failed.
@@ -69,20 +79,22 @@ export function ClaimChainApp({ mode }: { mode: string }) {
         patchRun(claim.id, { phase: "failed", error: toRunError(err, "search") });
       }
     },
-    [patchRun],
+    [demo, patchRun],
   );
 
   async function handleExtract() {
     const localError = validateInputLocally(text);
     setInputError(localError);
+    setInputBudgetExhausted(false);
     if (localError) return;
     setExtracting(true);
     try {
-      const res = await extractClaimsRequest(text);
+      const res = await extractClaimsRequest(text, demo);
       setClaims(toReviewClaims(res.claims));
       setExtractNotice(res.notice);
       setStage("review");
     } catch (err) {
+      setInputBudgetExhausted(err instanceof ClientApiError && err.code === "BUDGET_EXHAUSTED");
       setInputError(err instanceof ClientApiError ? err.message : "Claim extraction failed unexpectedly.");
     } finally {
       setExtracting(false);
@@ -123,6 +135,7 @@ export function ClaimChainApp({ mode }: { mode: string }) {
       {stage === "input" && (
         <>
           <InputStage text={text} onTextChange={setText} onSubmit={handleExtract} busy={extracting} error={inputError} isDemo={isDemo} />
+          {inputBudgetExhausted && <DemoLink />}
           <QuickCheck onCheck={handleCheckOne} disabled={extracting} />
         </>
       )}
@@ -157,6 +170,7 @@ export function ClaimChainApp({ mode }: { mode: string }) {
               <code className="mx-1 font-mono">.example</code>domain and do not resolve.
             </p>
           )}
+          {runs.some((run) => run.error?.code === "BUDGET_EXHAUSTED") && <DemoLink />}
           <div className="space-y-6">
             {busy ? <ResearchProgress runs={runs} /> : <StatusOverview runs={runs} />}
             {runs.map((run, i) => (

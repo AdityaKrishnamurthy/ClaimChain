@@ -16,21 +16,22 @@ function Shell({ mode, children }: { mode: string; children?: React.ReactNode })
 }
 
 /** Reads provider settings per request, so changing .env.local never needs a rebuild. */
-async function ConfiguredApp() {
+async function ConfiguredApp({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   await connection();
-  const mode = getProviderMode();
+  const demo = (await searchParams).demo === "1";
+  const mode = getProviderMode(demo);
   return (
     <Shell mode={mode}>
-      <ClaimChainApp mode={mode} />
+      <ClaimChainApp key={demo ? "demo" : mode} mode={mode} demo={demo} />
     </Shell>
   );
 }
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <Suspense fallback={<Shell mode="" />}>
-        <ConfiguredApp />
+        <ConfiguredApp searchParams={searchParams} />
       </Suspense>
       <footer className="border-t border-border bg-surface">
         <p className="mx-auto max-w-6xl px-4 py-6 text-sm leading-relaxed text-muted sm:px-8">

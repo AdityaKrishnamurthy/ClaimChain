@@ -1,6 +1,6 @@
 import type { ErrorCode } from "@/lib/schemas/api";
 
-export type ProviderErrorKind = "timeout" | "rate_limited" | "provider_error" | "malformed" | "config";
+export type ProviderErrorKind = "timeout" | "budget_exhausted" | "rate_limited" | "provider_error" | "malformed" | "config";
 
 /** Infrastructure failure from an LLM or search provider. Never a verdict. */
 export class ProviderError extends Error {
@@ -20,6 +20,8 @@ export function errorCodeFor(err: unknown, malformedCode: ErrorCode = "PROVIDER_
   switch (err.kind) {
     case "timeout":
       return "PROVIDER_TIMEOUT";
+    case "budget_exhausted":
+      return "BUDGET_EXHAUSTED";
     case "rate_limited":
       return "RATE_LIMITED";
     case "malformed":
@@ -36,6 +38,8 @@ export function publicMessageFor(code: ErrorCode): string {
   switch (code) {
     case "PROVIDER_TIMEOUT":
       return "The provider did not respond in time. Your completed work is preserved; try again.";
+    case "BUDGET_EXHAUSTED":
+      return "ClaimChain has used its hourly AI research budget. Try the demo article or wait for the budget to reset.";
     case "RATE_LIMITED":
       return "The provider is rate limiting requests. Wait a moment, then retry.";
     case "EXTRACTION_MALFORMED":

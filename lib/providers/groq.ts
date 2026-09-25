@@ -43,7 +43,7 @@ function spendBudget(now = Date.now()) {
     budget.used = 0;
   }
   if (budget.used >= maxCallsPerHour()) {
-    throw new ProviderError("rate_limited", "Hourly AI call budget reached", budget.windowStart + HOUR_MS - now);
+    throw new ProviderError("budget_exhausted", "Hourly AI call budget reached", budget.windowStart + HOUR_MS - now);
   }
   budget.used++;
 }

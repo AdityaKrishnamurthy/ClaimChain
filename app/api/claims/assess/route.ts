@@ -16,11 +16,11 @@ export async function POST(request: Request) {
   const parsed = AssessRequestSchema.safeParse(body);
   if (!parsed.success) return jsonError("INVALID_INPUT", "Expected a JSON body with a valid `claim` and `sources`.");
 
-  const { claim, sources, failures, queriesRun } = parsed.data;
+  const { claim, sources, failures, queriesRun, demo } = parsed.data;
   try {
-    const result = await assessClaim(claim, sources, failures, getClaimAssessor(), {
+    const result = await assessClaim(claim, sources, failures, getClaimAssessor(demo), {
       queriesRun,
-      extraLimitations: providerLimitations(),
+      extraLimitations: providerLimitations(demo),
     });
     const res: AssessResponse = result;
     return jsonOk(res);

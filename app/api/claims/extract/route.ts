@@ -1,5 +1,6 @@
 import { getProviderMode } from "@/lib/config";
 import { extractClaims, InputValidationError } from "@/lib/claims/extract";
+import { ProviderError } from "@/lib/providers/errors";
 import { MockClaimExtractor } from "@/lib/providers/llm";
 import { getClaimExtractor } from "@/lib/providers/registry";
 
@@ -21,18 +22,22 @@ export async function POST(request: Request) {
   const text = (body as { text?: unknown } | undefined)?.text;
   if (typeof text !== "string") return jsonError("INVALID_INPUT", "Expected a JSON body with a `text` string.");
 
-  const extractor = getClaimExtractor();
+  const demo = (body as { demo?: unknown } | undefined)?.demo === true;
+  const mode = getProviderMode(demo);
+  const extractor = getClaimExtractor(demo);
   try {
     const claims = await extractClaims(text, extractor);
-    const res: ExtractResponse = { claims, mode: getProviderMode() };
+    const res: ExtractResponse = { claims, mode };
     return jsonOk(res);
   } catch (err) {
     if (err instanceof InputValidationError) return jsonError("INVALID_INPUT", err.message);
-    if (extractor instanceof MockClaimExtractor) return errorResponse(err, "EXTRACTION_MALFORMED");
+    if (extractor instanceof MockClaimExtractor || (err instanceof ProviderError && err.kind === "budget_exhausted")) {
+      return errorResponse(err, "EXTRACTION_MALFORMED");
+    }
     // A live extractor failed (rate limit, timeout, bad output): keep the user moving with the offline splitter.
     try {
       const claims = await extractClaims(text, new MockClaimExtractor());
-      const res: ExtractResponse = { claims, mode: getProviderMode(), notice: FALLBACK_NOTICE };
+      const res: ExtractResponse = { claims, mode, notice: FALLBACK_NOTICE };
       return jsonOk(res);
     } catch (fallbackErr) {
       return errorResponse(fallbackErr, "EXTRACTION_MALFORMED");

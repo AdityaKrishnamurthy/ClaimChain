@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { DEMO_ARTICLE } from "@/lib/demo/fixtures";
+import { resetGroqBudget } from "@/lib/providers/groq";
 import { ClaimChainApp } from "@/components/claimchain-app";
 import { POST as extract } from "@/app/api/claims/extract/route";
 import { POST as search } from "@/app/api/research/search/route";
@@ -23,10 +25,47 @@ beforeEach(() => {
   requests = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     requests.push({ url, body: JSON.parse(String(init.body)) });
+    if (url === "https://api.groq.com/openai/v1/chat/completions") {
+      return Response.json({ choices: [{ message: { content: JSON.stringify({
+        claims: [{ text: "Riverton opened its library in March 2023.", checkability: "checkable" }],
+      }) } }] });
+    }
     return ROUTES[url](new Request(`http://localhost${url}`, init));
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  resetGroqBudget();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it("offers the offline demo after spending the one-call AI budget", async () => {
+  vi.stubEnv("CLAIMCHAIN_SEARCH_PROVIDER", "wikipedia");
+  vi.stubEnv("CLAIMCHAIN_LLM_PROVIDER", "groq");
+  vi.stubEnv("CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR", "1");
+  vi.stubEnv("GROQ_API_KEY", "test-key");
+  const user = userEvent.setup();
+  const live = render(<ClaimChainApp mode="live" />);
+  const text = screen.getByRole("textbox", { name: "Text to analyze" });
+  await user.click(text);
+  await user.paste(DEMO_ARTICLE);
+  await user.click(screen.getByRole("button", { name: "Extract claims" }));
+  await screen.findByRole("heading", { name: "Review the extracted claims" });
+  await user.click(screen.getByRole("button", { name: /edit text/i }));
+  await user.click(screen.getByRole("button", { name: "Extract claims" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/used its hourly AI research budget/);
+  expect(screen.getByRole("link", { name: /try the synthetic demo article/i })).toHaveAttribute("href", "/?demo=1");
+
+  live.unmount();
+  render(<ClaimChainApp mode="mock" demo />);
+  await user.click(screen.getByRole("button", { name: "Load synthetic demo article" }));
+  await user.click(screen.getByRole("button", { name: "Extract claims" }));
+  await screen.findByRole("heading", { name: "Review the extracted claims" });
+  await user.click(screen.getByRole("button", { name: /Research 4 selected claims/ }));
+  await screen.findByRole("heading", { name: "Evidence report" }, { timeout: 5_000 });
+  expect(within(card(/Halvorsen Bridge/)).getByText("Disputed")).toBeInTheDocument();
+  expect(requests.filter(({ url }) => url.startsWith("https://"))).toHaveLength(1);
+});
 
 const card = (claimText: RegExp) => screen.getByRole("heading", { name: claimText }).closest("article") as HTMLElement;
 

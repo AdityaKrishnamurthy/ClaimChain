@@ -7,31 +7,31 @@ import type { PageFetcher } from "@/lib/research/run-search";
 
 /** Server-only factories: pick the configured provider for each role. */
 
-export function getClaimExtractor(): ClaimExtractorModel {
-  return getProviderSettings().llm === "groq" ? new GroqClaimExtractor() : new MockClaimExtractor();
+export function getClaimExtractor(demo = false): ClaimExtractorModel {
+  return getProviderSettings(demo).llm === "groq" ? new GroqClaimExtractor() : new MockClaimExtractor();
 }
 
-export function getClaimAssessor(): ClaimAssessorModel {
-  return getProviderSettings().llm === "groq" ? new GroqClaimAssessor() : new MockClaimAssessor();
+export function getClaimAssessor(demo = false): ClaimAssessorModel {
+  return getProviderSettings(demo).llm === "groq" ? new GroqClaimAssessor() : new MockClaimAssessor();
 }
 
 /** Failure simulation applies only to the synthetic demo provider. */
-export function getSearchProvider(simulate: Simulation = "none"): SearchProvider {
-  return getProviderSettings().search === "wikipedia" ? new WikipediaSearchProvider() : new MockSearchProvider(simulate);
+export function getSearchProvider(simulate: Simulation = "none", demo = false): SearchProvider {
+  return getProviderSettings(demo).search === "wikipedia" ? new WikipediaSearchProvider() : new MockSearchProvider(simulate);
 }
 
-export function getPageFetcher(): PageFetcher | undefined {
-  return getProviderSettings().search === "wikipedia" ? createWikipediaPageFetcher() : undefined;
+export function getPageFetcher(demo = false): PageFetcher | undefined {
+  return getProviderSettings(demo).search === "wikipedia" ? createWikipediaPageFetcher() : undefined;
 }
 
 /** Model-written search queries when a live model is configured; otherwise none (deterministic only). */
-export function getQueryPlanner(): ((claimText: string) => Promise<string[]>) | undefined {
-  return getProviderSettings().llm === "groq" ? (claimText) => planQueriesWithGroq(claimText) : undefined;
+export function getQueryPlanner(demo = false): ((claimText: string) => Promise<string[]>) | undefined {
+  return getProviderSettings(demo).llm === "groq" ? (claimText) => planQueriesWithGroq(claimText) : undefined;
 }
 
 /** Caveats that apply to every assessment made with the configured providers. */
-export function providerLimitations(): string[] {
-  const { search, llm } = getProviderSettings();
+export function providerLimitations(demo = false): string[] {
+  const { search, llm } = getProviderSettings(demo);
   const out: string[] = [];
   if (search === "mock") out.push("Demo mode: all evidence comes from synthetic fixtures about a fictional town, not real sources.");
   if (search === "wikipedia") {

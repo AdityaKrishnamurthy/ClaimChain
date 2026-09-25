@@ -43,13 +43,14 @@ export interface ProviderSettings {
  * and fresh checkouts never touch the network. Only provider names are exposed
  * here; API keys are read inside the provider modules.
  */
-export function getProviderSettings(): ProviderSettings {
+export function getProviderSettings(demo = false): ProviderSettings {
+  if (demo) return { search: "mock", llm: "mock" };
   const search = process.env.CLAIMCHAIN_SEARCH_PROVIDER === "wikipedia" ? "wikipedia" : "mock";
   const llm = process.env.CLAIMCHAIN_LLM_PROVIDER === "groq" ? "groq" : "mock";
   return { search, llm };
 }
 
 /** "mock" only when search uses the synthetic fixtures; otherwise sources are real. */
-export function getProviderMode(): ProviderMode {
-  return getProviderSettings().search === "mock" ? "mock" : "live";
+export function getProviderMode(demo = false): ProviderMode {
+  return getProviderSettings(demo).search === "mock" ? "mock" : "live";
 }

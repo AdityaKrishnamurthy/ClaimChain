@@ -9,6 +9,7 @@ import { BodyTooLargeError, errorResponse, jsonError, jsonOk, rateLimitResponse,
 
 const RequestSchema = z.object({
   claim: ClaimSchema,
+  demo: z.boolean().optional(),
   simulate: z.enum(SIMULATIONS).optional(),
 });
 
@@ -26,9 +27,13 @@ export async function POST(request: Request) {
   if (!parsed.success) return jsonError("INVALID_INPUT", "Expected a JSON body with a valid `claim`.");
 
   // Failure simulation exists only for the synthetic demo provider.
-  const simulate = getProviderMode() === "mock" ? (parsed.data.simulate ?? "none") : "none";
+  const { claim, demo } = parsed.data;
+  const simulate = getProviderMode(demo) === "mock" ? (parsed.data.simulate ?? "none") : "none";
   try {
-    const res: SearchResponse = toSearchResponse(await researchClaim(parsed.data.claim, getSearchProvider(simulate), { fetchPage: getPageFetcher(), planQueries: getQueryPlanner() }));
+    const res: SearchResponse = toSearchResponse(await researchClaim(claim, getSearchProvider(simulate, demo), {
+      fetchPage: getPageFetcher(demo),
+      planQueries: getQueryPlanner(demo),
+    }));
     return jsonOk(res);
   } catch (err) {
     return errorResponse(err);

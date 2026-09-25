@@ -9,6 +9,7 @@ export const ERROR_CODES = [
   "ASSESSMENT_MALFORMED",
   "PROVIDER_TIMEOUT",
   "RATE_LIMITED",
+  "BUDGET_EXHAUSTED",
   "PROVIDER_ERROR",
   "MISSING_CONFIG",
   "INTERNAL",
@@ -55,6 +56,7 @@ export const SearchResponseSchema = z.object({
 export type SearchResponse = z.infer<typeof SearchResponseSchema>;
 
 export const AssessRequestSchema = z.object({
+  demo: z.boolean().optional(),
   claim: ClaimSchema,
   sources: z.array(SourceSchema).max(20),
   failures: z.array(SearchFailureSchema).max(10).default([]),
