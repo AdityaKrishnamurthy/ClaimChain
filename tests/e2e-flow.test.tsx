@@ -128,3 +128,24 @@ describe("ClaimChain end-to-end (demo mode)", () => {
     expect(screen.getAllByText(/1 search query of \d failed/).length).toBeGreaterThan(0);
   });
 });
+
+describe("Check one claim", () => {
+  it("researches a typed claim directly, skipping extraction and review", async () => {
+    const user = userEvent.setup();
+    render(<ClaimChainApp mode="mock" />);
+    const box = screen.getByRole("textbox", { name: "Or check one claim" });
+
+    await user.type(box, "Hi");
+    await user.click(screen.getByRole("button", { name: "Check this claim" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/complete claim/);
+    expect(requests).toHaveLength(0);
+
+    await user.clear(box);
+    await user.type(box, "The Halvorsen Bridge renovation was completed under budget.");
+    await user.click(screen.getByRole("button", { name: "Check this claim" }));
+
+    await screen.findByRole("heading", { name: "Evidence report" }, { timeout: 5_000 });
+    await waitFor(() => expect(within(card(/Halvorsen Bridge/)).getByText("Disputed")).toBeInTheDocument());
+    expect(requests.map((r) => r.url)).toEqual(["/api/research/search", "/api/claims/assess"]);
+  });
+});

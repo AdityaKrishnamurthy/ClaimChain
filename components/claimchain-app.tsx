@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ClaimReview, type ReviewClaim, toClaim, toReviewClaims } from "@/components/claim-review";
 import { DemoControls } from "@/components/demo-controls";
 import { InputStage, validateInputLocally } from "@/components/input-stage";
+import { QuickCheck } from "@/components/quick-check";
 import { ReportActions } from "@/components/report-actions";
 import { ResearchProgress, StatusOverview } from "@/components/research-panel";
 import { ResultCard } from "@/components/result-card";
@@ -89,9 +90,18 @@ export function ClaimChainApp({ mode }: { mode: string }) {
   }
 
   async function handleResearch() {
-    const selected: Claim[] = claims
-      .filter((c) => c.selected && c.text.trim())
-      .map(toClaim);
+    await research(claims.filter((c) => c.selected && c.text.trim()).map(toClaim));
+  }
+
+  /** Skips extraction and review: researches exactly the sentence the user typed. */
+  async function handleCheckOne(claimText: string) {
+    const claim: Claim = { id: "q1", text: claimText.trim(), checkability: "checkable" };
+    setClaims(toReviewClaims([claim]));
+    setExtractNotice(undefined);
+    await research([claim]);
+  }
+
+  async function research(selected: Claim[]) {
     const sim = simulate;
     setSimulate("none");
     setRuns(selected.map((claim) => ({ claim, phase: "queued" })));
@@ -111,7 +121,10 @@ export function ClaimChainApp({ mode }: { mode: string }) {
     <>
       <StageStepper current={stepIndex} />
       {stage === "input" && (
-        <InputStage text={text} onTextChange={setText} onSubmit={handleExtract} busy={extracting} error={inputError} isDemo={isDemo} />
+        <>
+          <InputStage text={text} onTextChange={setText} onSubmit={handleExtract} busy={extracting} error={inputError} isDemo={isDemo} />
+          <QuickCheck onCheck={handleCheckOne} disabled={extracting} />
+        </>
       )}
       {stage === "review" && (
         <>
