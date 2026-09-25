@@ -6,6 +6,8 @@ ClaimChain is an evidence-first claim research assistant. Paste an article or po
 
 It is a research aid, not an authority. Statuses describe *the sources reviewed*, not proven truth, and **Unverified never means false**.
 
+[Try the offline demo](#demo-mode-tests-and-offline-use) · [Read the evaluation protocol](docs/evaluation.md) · [Deploy](#hosted-demo)
+
 ## Hosted demo
 
 The live URL and walkthrough GIF will be added after deployment.
@@ -29,12 +31,11 @@ After deploying, try **Or check one claim** with "Apollo 11 landed on the Moon o
 Use Node.js 24 and npm, matching the CI and deployment configuration.
 
 ```bash
-npm install
-cp .env.example .env.local   # then fill in GROQ_API_KEY and WIKIMEDIA_CONTACT
-npm run dev                  # http://localhost:3000
+npm ci
+npm run dev
 ```
 
-Paste any article, post, or thread → **Extract claims** → review/edit → **Research**. Each claim is searched on live English Wikipedia and assessed by an AI model on Groq (`openai/gpt-oss-120b` by default), then checked by ClaimChain's rules.
+Open [the local demo](http://localhost:3000/?demo=1) for a walkthrough without credentials. For live research, copy `.env.example` to `.env.local` and set the provider values above.
 
 ## Live research
 
@@ -45,7 +46,6 @@ Paste any article, post, or thread → **Extract claims** → review/edit → **
 | `GROQ_API_KEY` | Server-side only; never sent to the browser or logged. |
 | `GROQ_MODEL` | Optional model override. |
 | `WIKIMEDIA_CONTACT` | Your email or project URL, sent in the User-Agent as Wikimedia's policy requires. **Without it Wikipedia allows ~10 requests/min — roughly one claim per minute.** With it, ~200/min. |
-
 | `CLAIMCHAIN_TRUST_PROXY` | `1` only behind a proxy you control; otherwise forwarding headers are ignored and callers share one rate-limit budget. |
 | `CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR` | Per-process ceiling on Groq calls (default 300). Separate serverless instances maintain separate counters. |
 
@@ -82,6 +82,8 @@ The demo article yields one claim of each status, plus an opinion and a predicti
 | First mayor in the state to put solar panels on a city hall | Unverified (low) | No source found — explicitly *not* evidence of falsity |
 
 **Demo controls** (on the claim review screen) can inject a rate limit, timeout, or single failed query into the next run, so failure states and per-claim retry can be shown.
+
+For a manual test, load the sample article and extract claims. Confirm the opinion and prediction are unchecked and the four factual claims produce the statuses above. Open one evidence excerpt, export the Markdown report, then inject a rate limit and retry that claim. Check that other completed claims remain visible.
 
 ## How it works
 
@@ -120,15 +122,7 @@ Key modules: `lib/schemas/*` (zod contracts), `lib/providers/{llm,search}.ts` (s
 - Syndication detection only catches near-identical text; sources not grouped are marked independence "unknown", not "independent".
 - `safeFetch` validates DNS before connecting but the HTTP client re-resolves, so DNS rebinding is not fully prevented.
 - The CSP allows inline scripts (no nonces, so the page shell can stay prerendered). The API rate limiter and AI budget are in-memory and per process.
-- See `IMPLEMENTATION_LOG.md` for every milestone's commands, results, and open issues.
 
 ## Evaluation
 
 The FEVER benchmark contains 100 labelled claims and reports verdict agreement, false-Supported rate, and evidence and latency metrics. Live results are pending the first credentialed run. [Evaluation instructions and limits](docs/evaluation.md)
-
-## Project documents
-
-- `PRD.md`, `DESIGN.md` — requirements and architecture
-- `AGENTS.md`, `CLAUDE.md` — rules for coding agents
-- `TEST_MATRIX.md` — validation cases T01–T22 (all covered by `tests/`)
-- `IMPLEMENTATION_LOG.md` — actual progress and test evidence
