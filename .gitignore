@@ -42,3 +42,5 @@ next-env.d.ts
 
 # allow the placeholder env template
 !.env.example
+
+/eval/results/
