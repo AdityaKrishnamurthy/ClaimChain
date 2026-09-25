@@ -104,9 +104,8 @@ Key modules: `lib/schemas/*` (zod contracts), `lib/providers/{llm,search}.ts` (s
 
 ## Project documents
 
-- `PRD.md`, `DESIGN.md`, `DECISIONS.md` — requirements, architecture, trade-offs
+- `PRD.md`, `DESIGN.md` — requirements and architecture
 - `AGENTS.md`, `CLAUDE.md` — rules for coding agents
 - `TEST_MATRIX.md` — validation cases T01–T22 (all covered by `tests/`)
 - `IMPLEMENTATION_LOG.md` — actual progress and test evidence
-- `DEMO_SCRIPT.md` — 3–5 minute walkthrough
 - `plans/` — ordered milestone plans
