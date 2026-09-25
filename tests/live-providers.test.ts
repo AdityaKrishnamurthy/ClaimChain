@@ -46,6 +46,14 @@ describe("provider selection", () => {
     expect(caveats).toContain(DEFAULT_GROQ_MODEL);
     expect(caveats).not.toMatch(/synthetic/);
   });
+
+  it("warns about Wikipedia's low limit only while WIKIMEDIA_CONTACT is unset", () => {
+    vi.stubEnv("CLAIMCHAIN_SEARCH_PROVIDER", "wikipedia");
+    vi.stubEnv("WIKIMEDIA_CONTACT", "");
+    expect(providerLimitations().join(" ")).toMatch(/WIKIMEDIA_CONTACT/);
+    vi.stubEnv("WIKIMEDIA_CONTACT", "me@example.org");
+    expect(providerLimitations().join(" ")).not.toMatch(/WIKIMEDIA_CONTACT/);
+  });
 });
 
 describe("Wikipedia search provider", () => {

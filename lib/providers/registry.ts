@@ -34,6 +34,11 @@ export function providerLimitations(): string[] {
       "Sources are limited to English Wikipedia articles found by keyword search. Coverage is not exhaustive, articles can change, and they are not fully independent of one another — check the cited references for anything important.",
     );
   }
+  if (search === "wikipedia" && !process.env.WIKIMEDIA_CONTACT?.trim()) {
+    out.push(
+      "This server has not set WIKIMEDIA_CONTACT, so Wikipedia limits it to about 10 requests a minute; claims researched together may fail with a rate limit. Retrying after a minute works.",
+    );
+  }
   if (llm === "groq") {
     out.push(`Stances were proposed by an AI model (${groqModel()} via Groq) and checked by ClaimChain's rules. Read the excerpts before relying on the status.`);
   }
