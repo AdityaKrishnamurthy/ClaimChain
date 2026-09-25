@@ -99,3 +99,28 @@ describe("Wikipedia references link", () => {
     expect(screen.getByText(/Last edited/)).toBeInTheDocument();
   });
 });
+
+describe("retry countdown", () => {
+  it("formats waits compactly", async () => {
+    const { formatWait } = await import("@/components/retry-countdown");
+    expect(formatWait(4_200)).toBe("5s");
+    expect(formatWait(95_000)).toBe("1:35");
+    expect(formatWait(3_600_000)).toBe("1h");
+  });
+
+  it("counts down to 'Ready to retry'", async () => {
+    const { act, render, screen } = await import("@testing-library/react");
+    const { RetryCountdown } = await import("@/components/retry-countdown");
+    vi.useFakeTimers();
+    try {
+      render(<RetryCountdown retryAt={Date.now() + 3_000} />);
+      expect(screen.getByText("3s")).toBeInTheDocument();
+      await act(async () => {
+        vi.advanceTimersByTime(3_100);
+      });
+      expect(screen.getByText("Ready to retry")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -18,8 +18,12 @@ type Stage = "input" | "review" | "research";
 
 const CONCURRENCY = 2;
 
+const retryAt = (retryAfterMs?: number) => (retryAfterMs ? Date.now() + retryAfterMs : undefined);
+
 function toRunError(err: unknown, stage: "search" | "assess"): ClaimRun["error"] {
-  if (err instanceof ClientApiError) return { code: err.code, message: err.message, retryAfterMs: err.retryAfterMs, stage };
+  if (err instanceof ClientApiError) {
+    return { code: err.code, message: err.message, retryAfterMs: err.retryAfterMs, retryAt: retryAt(err.retryAfterMs), stage };
+  }
   return { code: "INTERNAL", message: "Research failed unexpectedly.", stage };
 }
 
@@ -48,7 +52,7 @@ export function ClaimChainApp({ mode }: { mode: string }) {
           patchRun(claim.id, {
             phase: "failed",
             search,
-            error: { code: first?.code ?? "PROVIDER_ERROR", message: first?.message ?? "All searches failed.", retryAfterMs: first?.retryAfterMs, stage: "search" },
+            error: { code: first?.code ?? "PROVIDER_ERROR", message: first?.message ?? "All searches failed.", retryAfterMs: first?.retryAfterMs, retryAt: retryAt(first?.retryAfterMs), stage: "search" },
           });
           return;
         }

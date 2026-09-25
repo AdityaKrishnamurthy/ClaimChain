@@ -12,7 +12,14 @@ export interface ClaimRun {
   search?: SearchResponse;
   sources?: Source[];
   assessment?: Assessment;
-  error?: { code: ErrorCode | "NETWORK"; message: string; retryAfterMs?: number; stage: "search" | "assess" };
+  error?: {
+    code: ErrorCode | "NETWORK";
+    message: string;
+    retryAfterMs?: number;
+    /** Epoch ms when the provider said a retry should work; drives the countdown. */
+    retryAt?: number;
+    stage: "search" | "assess";
+  };
 }
 
 export function summarizeRuns(runs: ClaimRun[]) {

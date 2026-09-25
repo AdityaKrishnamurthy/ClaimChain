@@ -2,6 +2,7 @@
 
 import { EvidenceCard, SourceMeta } from "@/components/evidence-card";
 import { PhaseIndicator } from "@/components/research-panel";
+import { RetryCountdown } from "@/components/retry-countdown";
 import { CheckabilityBadge } from "@/components/claim-review";
 import { STATUS_STYLE, StatusBadge, SufficiencyMeter } from "@/components/status-badge";
 import type { ClaimRun } from "@/lib/client/run-state";
@@ -80,6 +81,7 @@ export function ResultCard({ run, index, onRetry }: { run: ClaimRun; index: numb
             >
               Retry this claim
             </button>
+            {error.retryAt && <RetryCountdown retryAt={error.retryAt} />}
           </div>
         )}
 
