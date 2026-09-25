@@ -46,7 +46,17 @@ export function SourceMeta({ source, compact = false }: { source: Source; compac
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
         {source.publisher && <span>{source.publisher}</span>}
         <span className="text-subtle">{host}</span>
-        <span>{source.publishedAt ? <time dateTime={source.publishedAt}>{source.publishedAt}</time> : <em className="text-subtle">Date unavailable</em>}</span>
+        <span>
+          {source.publishedAt ? (
+            <time dateTime={source.publishedAt}>{source.publishedAt}</time>
+          ) : source.updatedAt ? (
+            <span title="Date of the latest revision, not a publication date">
+              Last edited <time dateTime={source.updatedAt}>{source.updatedAt}</time>
+            </span>
+          ) : (
+            <em className="text-subtle">Date unavailable</em>
+          )}
+        </span>
       </div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {source.retrievalStatus === "success" && <Chip title="Excerpt cut from the retrieved page text">Full page</Chip>}

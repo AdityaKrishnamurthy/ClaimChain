@@ -178,7 +178,7 @@ export function cleanExtract(extract: string): string {
 }
 
 interface SearchPayload {
-  query?: { search?: { title?: unknown; snippet?: unknown }[] };
+  query?: { search?: { title?: unknown; snippet?: unknown; timestamp?: unknown }[] };
   error?: unknown;
 }
 
@@ -192,7 +192,7 @@ export class WikipediaSearchProvider implements SearchProvider {
   async search(query: string, opts: { signal: AbortSignal; limit: number }): Promise<RawSearchResult[]> {
     const data = (await getJson(
       // Quotes and operators from our query generator are valid CirrusSearch syntax.
-      { action: "query", list: "search", srsearch: query.slice(0, 300), srlimit: String(opts.limit), srprop: "snippet" },
+      { action: "query", list: "search", srsearch: query.slice(0, 300), srlimit: String(opts.limit), srprop: "snippet|timestamp" },
       opts.signal,
       this.fetchFn,
     )) as SearchPayload;
@@ -200,7 +200,7 @@ export class WikipediaSearchProvider implements SearchProvider {
     const hits = data.query?.search;
     if (!Array.isArray(hits)) throw new ProviderError("malformed", "Wikipedia search response had no results list");
     return hits
-      .filter((h): h is { title: string; snippet?: unknown } => typeof h.title === "string" && h.title.length > 0)
+      .filter((h): h is { title: string; snippet?: unknown; timestamp?: unknown } => typeof h.title === "string" && h.title.length > 0)
       // Disambiguation pages are lists of links, never evidence.
       .filter((h) => !/\(disambiguation\)$/i.test(h.title))
       .map((h) => ({
@@ -209,6 +209,8 @@ export class WikipediaSearchProvider implements SearchProvider {
         publisher: "Wikipedia",
         // The search snippet is a keyword-highlight fragment; the full article is fetched for excerpts.
         ...(typeof h.snippet === "string" && h.snippet ? { snippet: toPlainText(h.snippet, LIMITS.maxSnippetChars) } : {}),
+        // Wikipedia has no publication date for an article, only its latest revision.
+        ...(typeof h.timestamp === "string" ? { updatedAt: h.timestamp } : {}),
       }));
   }
 }

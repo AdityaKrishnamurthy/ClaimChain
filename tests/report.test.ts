@@ -58,3 +58,18 @@ describe("markdown safety", () => {
     expect(mdLink("A (b)", "https://a.example/p(1)")).toBe("[A \\(b\\)](https://a.example/p%281%29)");
   });
 });
+
+describe("last-edited dates in reports", () => {
+  it("labels a revision date as 'last edited', not as a publication date", async () => {
+    const { buildMarkdownReport } = await import("@/lib/report/markdown");
+    const run = {
+      claim: { id: "c1", text: "A claim.", checkability: "checkable" as const },
+      phase: "done" as const,
+      sources: [
+        { id: "s1", url: "https://en.wikipedia.org/wiki/Taj_Mahal", title: "Taj Mahal", publisher: "Wikipedia", updatedAt: "2026-10-21", retrievedAt: "2026-11-01T00:00:00.000Z", excerpts: [], retrievalStatus: "success" as const },
+      ],
+    };
+    const md = buildMarkdownReport([run as never], { mode: "live", generatedAt: new Date("2026-11-01T00:00:00Z") });
+    expect(md).toContain("last edited 2026-10-21");
+  });
+});

@@ -70,6 +70,7 @@ export function normalizeResult(raw: unknown, id: string, retrievedAt: string): 
     r.contentStatus === "fetched" && r.content ? toPlainText(r.content, LIMITS.maxSourceTextChars) : undefined;
   const retrievalStatus = retrievalStatusFor(r.contentStatus, Boolean(snippet));
   const publishedAt = normalizeDate(r.publishedAt);
+  const updatedAt = normalizeDate(r.updatedAt);
 
   const source: Source = {
     id,
@@ -77,6 +78,7 @@ export function normalizeResult(raw: unknown, id: string, retrievedAt: string): 
     title: title || `Untitled page (${url.hostname})`,
     ...(publisher ? { publisher } : {}),
     ...(publishedAt ? { publishedAt } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
     retrievedAt,
     ...(snippet ? { snippet } : {}),
     excerpts: [],

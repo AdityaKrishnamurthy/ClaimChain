@@ -289,3 +289,16 @@ describe("Groq rate-limit backoff", () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("last-edited dates", () => {
+  it("maps the Wikipedia revision timestamp to updatedAt, never publishedAt", async () => {
+    const fetchFn = vi.fn(async () => json({ query: { search: [{ title: "Taj Mahal", timestamp: "2026-10-21T16:53:56Z" }] } }));
+    const [raw] = await new WikipediaSearchProvider(fetchFn).search("taj mahal", { signal: signal(), limit: 5 });
+    expect(raw.updatedAt).toBe("2026-10-21T16:53:56Z");
+    expect(raw.publishedAt).toBeUndefined();
+    const { normalizeResult } = await import("@/lib/research/normalize");
+    const normalized = normalizeResult(raw, "s1", "2026-11-01T00:00:00.000Z")!;
+    expect(normalized.source.updatedAt).toBe("2026-10-21");
+    expect(normalized.source.publishedAt).toBeUndefined();
+  });
+});

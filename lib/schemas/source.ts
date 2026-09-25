@@ -47,6 +47,8 @@ export const SourceSchema = z.object({
   title: z.string().min(1).max(300),
   publisher: z.string().max(200).optional(),
   publishedAt: z.string().max(40).optional(),
+  /** Last revision date (e.g. a Wikipedia edit). Never shown as a publication date. */
+  updatedAt: z.string().max(40).optional(),
   retrievedAt: z.string().max(40),
   snippet: z.string().max(LIMITS.maxSnippetChars).optional(),
   excerpts: z.array(EvidenceExcerptSchema).max(LIMITS.maxExcerptsPerSource),
@@ -68,6 +70,7 @@ export const RawSearchResultSchema = z.object({
   snippet: z.string().max(5000).optional(),
   publisher: z.string().max(500).optional(),
   publishedAt: z.string().max(100).optional(),
+  updatedAt: z.string().max(100).optional(),
   /** Full text when the provider (or safe fetcher) retrieved it. */
   content: z.string().optional(),
   contentStatus: z.enum(["fetched", "blocked", "error"]).optional(),

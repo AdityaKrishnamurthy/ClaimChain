@@ -41,7 +41,7 @@ const STANCE_HEADING: Record<Stance, string> = {
 function sourceLine(s: Source): string {
   const parts = [mdLink(s.title, s.url)];
   if (s.publisher) parts.push(escapeMd(s.publisher));
-  parts.push(s.publishedAt ? s.publishedAt : "date unavailable");
+  parts.push(s.publishedAt ? s.publishedAt : s.updatedAt ? `last edited ${s.updatedAt}` : "date unavailable");
   parts.push(RETRIEVAL_LABEL[s.retrievalStatus]);
   if (s.independence === "syndicated") parts.push("shares text with another source");
   if (s.isDemoFixture) parts.push("SYNTHETIC DEMO FIXTURE");
