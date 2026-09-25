@@ -26,7 +26,7 @@ After deploying, try **Or check one claim** with "Apollo 11 landed on the Moon o
 
 ## Quick start
 
-Requires Node.js 20.9+ (developed on Node 24) and npm.
+Use Node.js 24 and npm, matching the CI and deployment configuration.
 
 ```bash
 npm install
@@ -132,4 +132,3 @@ The FEVER benchmark contains 100 labelled claims and reports verdict agreement, 
 - `AGENTS.md`, `CLAUDE.md` — rules for coding agents
 - `TEST_MATRIX.md` — validation cases T01–T22 (all covered by `tests/`)
 - `IMPLEMENTATION_LOG.md` — actual progress and test evidence
-- `plans/` — ordered milestone plans

@@ -126,3 +126,7 @@ Keep this file factual. Record only commands actually run and results actually o
 - Added a sequential evaluation runner using the live pipeline, with per-claim JSONL and a companion metrics file. Added tsx as a dev dependency to resolve the existing tsconfig aliases when running the TypeScript CLI.
 - npm run check passed typecheck, lint, and 229 tests in 16 files. npm run eval -- --limit 100 --validate passed with the documented class counts.
 - npm run eval -- --limit 100 exited 1: Set these variables in the process environment before running live evaluation: GROQ_API_KEY, WIKIMEDIA_CONTACT. Live agreement, false-Supported rate, and manual failure analysis are pending.
+
+### 2026-12-06 - Phase 1 CI verification
+- GitHub CI succeeded for 47b51a2 and ed0cd69. Both runs passed npm ci, typecheck, lint, and tests.
+- Setup now specifies Node.js 24, which matches the tested runtime and the hosted deployment configuration.
