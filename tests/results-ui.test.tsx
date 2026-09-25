@@ -89,3 +89,13 @@ describe("ReportActions", () => {
     expect(screen.getByRole("button", { name: "Download .md" })).toBeDisabled();
   });
 });
+
+describe("Wikipedia references link", () => {
+  it("renders a 'Check its cited sources' link for Wikipedia sources", async () => {
+    const { render, screen } = await import("@testing-library/react");
+    const { SourceMeta } = await import("@/components/evidence-card");
+    render(<SourceMeta source={{ id: "s1", url: "https://en.wikipedia.org/wiki/Apollo_11", title: "Apollo 11", publisher: "Wikipedia", updatedAt: "2026-10-23", retrievedAt: "2026-11-01T00:00:00.000Z", excerpts: [], retrievalStatus: "success" }} />);
+    expect(screen.getByRole("link", { name: /Check its cited sources/ })).toHaveAttribute("href", "https://en.wikipedia.org/wiki/Apollo_11#References");
+    expect(screen.getByText(/Last edited/)).toBeInTheDocument();
+  });
+});

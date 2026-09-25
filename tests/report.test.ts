@@ -73,3 +73,24 @@ describe("last-edited dates in reports", () => {
     expect(md).toContain("last edited 2026-10-21");
   });
 });
+
+describe("references links", () => {
+  it("points Wikipedia sources at their References section and nothing else", async () => {
+    const { referencesUrl } = await import("@/lib/research/references");
+    expect(referencesUrl({ url: "https://en.wikipedia.org/wiki/Taj_Mahal" })).toBe("https://en.wikipedia.org/wiki/Taj_Mahal#References");
+    expect(referencesUrl({ url: "https://news.example/story" })).toBeUndefined();
+    expect(referencesUrl({ url: "https://en.wikipedia.org.evil.example/wiki/X" })).toBeUndefined();
+    expect(referencesUrl({ url: "https://riverton.example/wiki/X", isDemoFixture: true })).toBeUndefined();
+  });
+
+  it("adds a cited-sources link to Wikipedia source lines in the report", async () => {
+    const { buildMarkdownReport } = await import("@/lib/report/markdown");
+    const run = {
+      claim: { id: "c1", text: "A claim.", checkability: "checkable" as const },
+      phase: "done" as const,
+      sources: [{ id: "s1", url: "https://en.wikipedia.org/wiki/Taj_Mahal", title: "Taj Mahal", retrievedAt: "2026-11-01T00:00:00.000Z", excerpts: [], retrievalStatus: "success" as const }],
+    };
+    const md = buildMarkdownReport([run as never], { mode: "live", generatedAt: new Date("2026-11-01T00:00:00Z") });
+    expect(md).toContain("[cited sources](https://en.wikipedia.org/wiki/Taj_Mahal#References)");
+  });
+});

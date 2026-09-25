@@ -1,3 +1,4 @@
+import { referencesUrl } from "@/lib/research/references";
 import type { Source, Stance } from "@/lib/schemas/source";
 
 type Excerpt = Source["excerpts"][number];
@@ -29,6 +30,7 @@ export function SourceMeta({ source, compact = false }: { source: Source; compac
   } catch {
     host = source.url;
   }
+  const refs = referencesUrl(source);
   return (
     <div className="min-w-0">
       <a
@@ -57,6 +59,17 @@ export function SourceMeta({ source, compact = false }: { source: Source; compac
             <em className="text-subtle">Date unavailable</em>
           )}
         </span>
+        {refs && (
+          <a
+            href={refs}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="font-medium text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
+            title="Wikipedia's statements should be checked against the sources it cites"
+          >
+            Check its cited sources ↗<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
       </div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {source.retrievalStatus === "success" && <Chip title="Excerpt cut from the retrieved page text">Full page</Chip>}

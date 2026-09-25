@@ -1,3 +1,4 @@
+import { referencesUrl } from "@/lib/research/references";
 import type { ClaimRun } from "@/lib/client/run-state";
 import type { Source, Stance } from "@/lib/schemas/source";
 
@@ -45,6 +46,8 @@ function sourceLine(s: Source): string {
   parts.push(RETRIEVAL_LABEL[s.retrievalStatus]);
   if (s.independence === "syndicated") parts.push("shares text with another source");
   if (s.isDemoFixture) parts.push("SYNTHETIC DEMO FIXTURE");
+  const refs = referencesUrl(s);
+  if (refs) parts.push(mdLink("cited sources", refs));
   return parts.join(" · ");
 }
 
