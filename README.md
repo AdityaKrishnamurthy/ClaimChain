@@ -6,6 +6,24 @@ ClaimChain is an evidence-first claim research assistant. Paste an article or po
 
 It is a research aid, not an authority. Statuses describe *the sources reviewed*, not proven truth, and **Unverified never means false**.
 
+## Hosted demo
+
+The live URL and walkthrough GIF will be added after deployment.
+
+<!-- Walkthrough placeholder: paste text, extract and review claims, research, then show verdicts and source excerpts. -->
+
+To deploy, import the repository into Vercel using the **Next.js** preset, the repository root, Node.js 24, and Fluid Compute. Keep the default install and build commands. Set these Production environment variables:
+
+| Variable | Value |
+|---|---|
+| `CLAIMCHAIN_SEARCH_PROVIDER` | `wikipedia` |
+| `CLAIMCHAIN_LLM_PROVIDER` | `groq` |
+| `CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR` | `150` |
+| `GROQ_API_KEY` | Your Groq API key |
+| `WIKIMEDIA_CONTACT` | Your project contact URL or email |
+
+After deploying, try **Or check one claim** with "Apollo 11 landed on the Moon on July 20, 1969." Confirm that the evidence report includes a sourced status and a verbatim excerpt. Then add the production URL to this README and the repository's Website field.
+
 ## Quick start
 
 Requires Node.js 20.9+ (developed on Node 24) and npm.
@@ -29,9 +47,9 @@ Paste any article, post, or thread → **Extract claims** → review/edit → **
 | `WIKIMEDIA_CONTACT` | Your email or project URL, sent in the User-Agent as Wikimedia's policy requires. **Without it Wikipedia allows ~10 requests/min — roughly one claim per minute.** With it, ~200/min. |
 
 | `CLAIMCHAIN_TRUST_PROXY` | `1` only behind a proxy you control; otherwise forwarding headers are ignored and callers share one rate-limit budget. |
-| `CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR` | Server-wide ceiling on Groq calls (default 300) so a public deployment can't drain the key. |
+| `CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR` | Per-process ceiling on Groq calls (default 300). Separate serverless instances maintain separate counters. |
 
-ClaimChain paces Wikipedia requests (≤2 concurrent; time spent queued does not count as a timeout), waits out short `Retry-After` responses from Wikipedia and Groq, and caches Wikipedia responses for an hour. The model also writes up to 3 search queries per claim; if that fails, deterministic queries are used. If the AI extractor fails, claims are split sentence by sentence and the review screen says so.
+ClaimChain paces Wikipedia requests (≤2 concurrent; time spent queued does not count as a timeout), waits out short `Retry-After` responses from Wikipedia and Groq, and caches Wikipedia responses for an hour. The model also writes up to 3 search queries per claim; if that fails, deterministic queries are used. If the AI extractor fails, the review screen normally shows claims split sentence by sentence. When the hourly AI budget is spent, the app offers the offline demo.
 
 Other conveniences: **Or check one claim** (skip extraction for a single sentence), "Last edited" dates and a **Check its cited sources** link on Wikipedia sources, and a countdown on rate-limited claims. If neither provider is configured, the app falls back to demo mode below — automated tests always use it.
 
@@ -48,7 +66,7 @@ Other conveniences: **Or check one claim** (skip extraction for a single sentenc
 
 ## Demo mode (tests and offline use)
 
-With `CLAIMCHAIN_SEARCH_PROVIDER` and `CLAIMCHAIN_LLM_PROVIDER` unset, the app uses mock providers:
+Open `/?demo=1` on any deployment to use the mock providers. Fresh local setups also use them when both provider settings are unset:
 
 - **Claim extraction** uses a deterministic sentence splitter and classifier, not an LLM.
 - **Search** returns synthetic documents about **Riverton, a fictional town**. Every URL uses the reserved `.example` domain (RFC 2606) and does not resolve. Every source is badged "Synthetic demo source" in the UI and "SYNTHETIC DEMO FIXTURE" in exports.

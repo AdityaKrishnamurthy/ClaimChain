@@ -114,3 +114,9 @@ Keep this file factual. Record only commands actually run and results actually o
 - Observed, not fixed: the query planner sometimes puts a fact it knows into a query (e.g. "Jallianwala Bagh 1919"). It only affects which articles are found, not the verdict, which still comes from retrieved excerpts.
 - Commands run: `npm run check` after each change (final: 15 files / 227 tests passed; typecheck pass; lint clean), `npm run build` (success), `next start` header and mode checks.
 - Not done: manual visual check in a browser (Claude in Chrome still not connected); `CLAUDE_START_HERE.md` remains deleted in the working tree (not by Claude; left untouched).
+
+### 2026-12-06 - Plan 010 (CI and deployment preparation)
+- Added CI in mock mode, a distinct hourly-budget response, and a synthetic demo that stays offline on live-configured deployments.
+- Drift check: Node 24.13.1, npm 11.8.0. The first check failed because next was missing. After installing from the lockfile, typecheck and lint passed and 227 tests passed in 15 files. The GitHub repository was already public. The environment-file history check returned no commits.
+- Final verification: npm run check passed typecheck, lint, and 228 tests in 15 files. The one-call budget test passed with one stubbed live call and zero provider calls during the demo. npm run build stopped on SecurityFatalError with Next.js 16.4.3 and passed after updating to 16.4.5. npm audit --omit=dev found 0 vulnerabilities. The full npm install audit reported 7 moderate and 1 critical finding in the development dependency graph.
+- Vercel deployment, live claim verification and duration measurement, and GIF recording await owner setup. Vercel Hobby with Fluid Compute allows 300 seconds per function invocation. The in-memory Groq budget applies per process.
