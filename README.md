@@ -26,7 +26,12 @@ Paste any article, post, or thread → **Extract claims** → review/edit → **
 | `GROQ_MODEL` | Optional model override. |
 | `WIKIMEDIA_CONTACT` | Your email or project URL, sent in the User-Agent as Wikimedia's policy requires. **Without it Wikipedia allows ~10 requests/min — roughly one claim per minute.** With it, ~200/min. |
 
-ClaimChain paces Wikipedia requests (≤2 concurrent), waits out short `Retry-After` responses, and caches responses for an hour. If neither provider is configured, the app falls back to demo mode below — automated tests always use it.
+| `CLAIMCHAIN_TRUST_PROXY` | `1` only behind a proxy you control; otherwise forwarding headers are ignored and callers share one rate-limit budget. |
+| `CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR` | Server-wide ceiling on Groq calls (default 300) so a public deployment can't drain the key. |
+
+ClaimChain paces Wikipedia requests (≤2 concurrent; time spent queued does not count as a timeout), waits out short `Retry-After` responses from Wikipedia and Groq, and caches Wikipedia responses for an hour. The model also writes up to 3 search queries per claim; if that fails, deterministic queries are used. If the AI extractor fails, claims are split sentence by sentence and the review screen says so.
+
+Other conveniences: **Or check one claim** (skip extraction for a single sentence), "Last edited" dates and a **Check its cited sources** link on Wikipedia sources, and a countdown on rate-limited claims. If neither provider is configured, the app falls back to demo mode below — automated tests always use it.
 
 `npm run test:live` runs a few real claims end to end (needs `.env.local`; not part of `npm test`).
 
@@ -94,7 +99,7 @@ Key modules: `lib/schemas/*` (zod contracts), `lib/providers/{llm,search}.ts` (s
 - Extraction is sentence-level; compound sentences are flagged rather than split.
 - Syndication detection only catches near-identical text; sources not grouped are marked independence "unknown", not "independent".
 - `safeFetch` validates DNS before connecting but the HTTP client re-resolves, so DNS rebinding is not fully prevented.
-- No Content-Security-Policy yet; the API rate limiter is in-memory and keyed on forwarding headers.
+- The CSP allows inline scripts (no nonces, so the page shell can stay prerendered). The API rate limiter and AI budget are in-memory and per process.
 - See `IMPLEMENTATION_LOG.md` for every milestone's commands, results, and open issues.
 
 ## Project documents
