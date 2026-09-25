@@ -1,5 +1,5 @@
 import { getProviderSettings } from "@/lib/config";
-import { GroqClaimAssessor, GroqClaimExtractor, groqModel } from "@/lib/providers/groq";
+import { GroqClaimAssessor, GroqClaimExtractor, groqModel, planQueriesWithGroq } from "@/lib/providers/groq";
 import { type ClaimAssessorModel, type ClaimExtractorModel, MockClaimAssessor, MockClaimExtractor } from "@/lib/providers/llm";
 import { MockSearchProvider, type SearchProvider, type Simulation } from "@/lib/providers/search";
 import { createWikipediaPageFetcher, WikipediaSearchProvider } from "@/lib/providers/wikipedia";
@@ -22,6 +22,11 @@ export function getSearchProvider(simulate: Simulation = "none"): SearchProvider
 
 export function getPageFetcher(): PageFetcher | undefined {
   return getProviderSettings().search === "wikipedia" ? createWikipediaPageFetcher() : undefined;
+}
+
+/** Model-written search queries when a live model is configured; otherwise none (deterministic only). */
+export function getQueryPlanner(): ((claimText: string) => Promise<string[]>) | undefined {
+  return getProviderSettings().llm === "groq" ? (claimText) => planQueriesWithGroq(claimText) : undefined;
 }
 
 /** Caveats that apply to every assessment made with the configured providers. */

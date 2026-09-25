@@ -171,3 +171,23 @@ describe("toPlainText", () => {
     expect(toPlainText("a".repeat(50), 10)).toHaveLength(10);
   });
 });
+
+describe("model-planned queries", () => {
+  const claim = "The Taj Mahal was originally a Hindu temple called Tejo Mahalaya.";
+
+  it("puts planned queries first, dedupes, and caps the total", async () => {
+    const { buildQueries } = await import("@/lib/research/run-search");
+    const qs = await buildQueries(claim, async () => ["Tejo Mahalaya theory", "P. N. Oak Taj Mahal", "tejo mahalaya THEORY", "Taj Mahal history"]);
+    expect(qs.slice(0, 2)).toEqual(["Tejo Mahalaya theory", "P. N. Oak Taj Mahal"]);
+    expect(qs.filter((q) => q.toLowerCase() === "tejo mahalaya theory")).toHaveLength(1);
+    expect(qs.length).toBeLessThanOrEqual(4);
+  });
+
+  it("falls back to deterministic queries when planning fails or returns junk", async () => {
+    const { buildQueries } = await import("@/lib/research/run-search");
+    const { generateQueries } = await import("@/lib/research/queries");
+    expect(await buildQueries(claim, async () => { throw new Error("boom"); })).toEqual(generateQueries(claim));
+    expect(await buildQueries(claim, async () => ["", "x".repeat(500)])).toEqual(generateQueries(claim));
+    expect(await buildQueries(claim)).toEqual(generateQueries(claim));
+  });
+});

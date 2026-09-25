@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getProviderMode } from "@/lib/config";
-import { getPageFetcher, getSearchProvider } from "@/lib/providers/registry";
+import { getPageFetcher, getQueryPlanner, getSearchProvider } from "@/lib/providers/registry";
 import { SIMULATIONS } from "@/lib/providers/search";
 import { researchClaim, toSearchResponse } from "@/lib/research/run-search";
 import { ClaimSchema } from "@/lib/schemas/claim";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   // Failure simulation exists only for the synthetic demo provider.
   const simulate = getProviderMode() === "mock" ? (parsed.data.simulate ?? "none") : "none";
   try {
-    const res: SearchResponse = toSearchResponse(await researchClaim(parsed.data.claim, getSearchProvider(simulate), { fetchPage: getPageFetcher() }));
+    const res: SearchResponse = toSearchResponse(await researchClaim(parsed.data.claim, getSearchProvider(simulate), { fetchPage: getPageFetcher(), planQueries: getQueryPlanner() }));
     return jsonOk(res);
   } catch (err) {
     return errorResponse(err);

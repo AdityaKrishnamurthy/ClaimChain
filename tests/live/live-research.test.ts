@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { extractClaims } from "@/lib/claims/extract";
-import { getClaimAssessor, getClaimExtractor, getPageFetcher, getSearchProvider } from "@/lib/providers/registry";
+import { getClaimAssessor, getClaimExtractor, getPageFetcher, getQueryPlanner, getSearchProvider } from "@/lib/providers/registry";
 import { assessClaim } from "@/lib/research/assess-claim";
 import { researchClaim } from "@/lib/research/run-search";
 import type { Claim } from "@/lib/schemas/claim";
@@ -15,7 +15,7 @@ const configured = process.env.CLAIMCHAIN_SEARCH_PROVIDER === "wikipedia" && pro
 
 async function check(text: string) {
   const claim: Claim = { id: "c1", text, checkability: "checkable" };
-  const research = await researchClaim(claim, getSearchProvider(), { fetchPage: getPageFetcher() });
+  const research = await researchClaim(claim, getSearchProvider(), { fetchPage: getPageFetcher(), planQueries: getQueryPlanner() });
   const { assessment } = await assessClaim(claim, research.sources, research.failures, getClaimAssessor());
   return { research, assessment };
 }

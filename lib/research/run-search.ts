@@ -18,6 +18,11 @@ export type PageFetcher = (url: string) => Promise<{ text: string }>;
 export interface ResearchOptions {
   now?: () => Date;
   retryBaseDelayMs?: number;
+  /**
+   * Optional model-written queries. Failures and empty results fall back to the
+   * deterministic generator; model queries are capped and merged ahead of it.
+   */
+  planQueries?: (claimText: string) => Promise<string[]>;
   /** Optional full-page fetcher for snippet-only results (live providers). */
   fetchPage?: PageFetcher;
 }
@@ -68,6 +73,30 @@ function withExcerpts(r: NormalizedResult, claimText: string): NormalizedResult 
   return { content, source: { ...source, excerpts, ...(flagged ? { flags: ["instruction_like_text" as const] } : {}) } };
 }
 
+/** Model-planned queries first (if any), then deterministic ones, deduplicated and capped. */
+export async function buildQueries(claimText: string, planQueries?: ResearchOptions["planQueries"]): Promise<string[]> {
+  const fallback = generateQueries(claimText);
+  if (!planQueries) return fallback;
+  let planned: string[] = [];
+  try {
+    planned = (await planQueries(claimText))
+      .filter((q): q is string => typeof q === "string")
+      .map((q) => q.replace(/\s+/g, " ").trim())
+      .filter((q) => q.length >= 3 && q.length <= 200);
+  } catch {
+    // Query planning is an optimisation; research proceeds with the deterministic queries.
+  }
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const q of [...planned.slice(0, 3), ...fallback]) {
+    const key = q.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(q);
+  }
+  return merged.slice(0, LIMITS.maxQueriesPerClaim);
+}
+
 /**
  * Runs bounded searches for one claim, then normalizes, deduplicates,
  * excerpts, and groups sources. Provider failures are recorded per query
@@ -78,7 +107,7 @@ export async function researchClaim(
   provider: SearchProvider,
   opts: ResearchOptions = {},
 ): Promise<ResearchResult> {
-  const queries = generateQueries(claim.text);
+  const queries = await buildQueries(claim.text, opts.planQueries);
   const retrievedAt = (opts.now?.() ?? new Date()).toISOString();
   const failures: SearchFailure[] = [];
   const collected: NormalizedResult[] = [];

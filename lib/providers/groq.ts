@@ -3,6 +3,7 @@ import {
   type AssessorInput,
   buildAssessorPrompt,
   buildExtractorPrompt,
+  buildQueryPlannerPrompt,
   type ClaimAssessorModel,
   type ClaimExtractorModel,
 } from "@/lib/providers/llm";
@@ -174,5 +175,19 @@ export class GroqClaimAssessor implements ClaimAssessorModel {
   async assess(input: AssessorInput, opts: { signal: AbortSignal }): Promise<unknown> {
     const { system, user } = buildAssessorPrompt(input);
     return groqChat({ system, user, signal: opts.signal, maxTokens: 4_000, fetchFn: this.fetchFn });
+  }
+}
+
+/** Asks the model for search queries; returns [] for anything it cannot use. */
+export async function planQueriesWithGroq(claim: string, fetchFn: FetchFn = fetch): Promise<string[]> {
+  const { system, user } = buildQueryPlannerPrompt(claim);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const raw = await groqChat({ system, user, signal: controller.signal, maxTokens: 800, fetchFn });
+    const parsed = JSON.parse(raw) as { queries?: unknown };
+    return Array.isArray(parsed.queries) ? parsed.queries.filter((q): q is string => typeof q === "string") : [];
+  } finally {
+    clearTimeout(timer);
   }
 }
