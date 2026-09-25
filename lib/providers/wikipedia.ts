@@ -201,6 +201,8 @@ export class WikipediaSearchProvider implements SearchProvider {
     if (!Array.isArray(hits)) throw new ProviderError("malformed", "Wikipedia search response had no results list");
     return hits
       .filter((h): h is { title: string; snippet?: unknown } => typeof h.title === "string" && h.title.length > 0)
+      // Disambiguation pages are lists of links, never evidence.
+      .filter((h) => !/\(disambiguation\)$/i.test(h.title))
       .map((h) => ({
         url: articleUrl(h.title),
         title: h.title,

@@ -100,6 +100,12 @@ describe("Wikipedia search provider", () => {
     expect(err.retryAfterMs).toBe(60_000);
   });
 
+  it("drops disambiguation pages from results", async () => {
+    const fetchFn = vi.fn(async () => json({ query: { search: [{ title: "Ten Percent (disambiguation)" }, { title: "Ten-percent-of-the-brain myth" }] } }));
+    const results = await new WikipediaSearchProvider(fetchFn).search("ten percent brain", { signal: signal(), limit: 5 });
+    expect(results.map((r) => r.title)).toEqual(["Ten-percent-of-the-brain myth"]);
+  });
+
   it("caches identical requests", async () => {
     const fetchFn = vi.fn(async () => json({ query: { search: [] } }));
     const provider = new WikipediaSearchProvider(fetchFn);
