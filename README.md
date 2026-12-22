@@ -14,6 +14,16 @@
 
 ---
 
+## Screenshots
+
+**Claim input**
+
+![ClaimChain: Claim input](docs/screenshots/overview.jpg)
+
+**Live evidence report for an Apollo 11 claim**
+
+![ClaimChain: Live evidence report for an Apollo 11 claim](docs/screenshots/detail.jpg)
+
 ## Try It Out
 
 ### 1. Live single-claim check
