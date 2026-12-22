@@ -1,128 +1,130 @@
 # ClaimChain
 
 [![CI](https://github.com/AdityaKrishnamurthy/ClaimChain/actions/workflows/ci.yml/badge.svg)](https://github.com/AdityaKrishnamurthy/ClaimChain/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/demo-live-0ea5e9)](https://claim-chain-ashen.vercel.app/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-ClaimChain is an evidence-first claim research assistant. Paste an article or post; it extracts individual, checkable claims, lets you edit them, gathers sources, and reports each claim as **Supported**, **Disputed**, **Mixed**, or **Unverified** — with verbatim excerpts, source links, evidence sufficiency, and limitations on display.
+**Evidence-first claim research assistant.** Paste an article, post, or single sentence—ClaimChain extracts checkable claims, lets you review and edit them, gathers live sources, and returns each claim as **Supported**, **Disputed**, **Mixed**, or **Unverified** with verbatim excerpts, source links, and explicit limitations.
 
-It is a research aid, not an authority. Statuses describe *the sources reviewed*, not proven truth, and **Unverified never means false**.
+> ClaimChain is a research aid, not an authority. Statuses reflect *the sources reviewed*, not proven truth, and **Unverified never means false**.
 
-[Try the offline demo](#demo-mode-tests-and-offline-use) · [Read the evaluation protocol](docs/evaluation.md) · [Deploy](#hosted-demo)
+**[Live Demo](https://claim-chain-ashen.vercel.app/)** &middot; **[Offline Demo (`/?demo=1`)](https://claim-chain-ashen.vercel.app/?demo=1)** &middot; **[Evaluation Protocol](docs/evaluation.md)** &middot; **[License](LICENSE)**
 
-## Hosted demo
+---
 
-Live demo: **https://claim-chain-ashen.vercel.app/**
+## Key Features
 
-<!-- Walkthrough placeholder: paste text, extract and review claims, research, then show verdicts and source excerpts. -->
+- **Claim Extraction & Review:** Splits pasted text into self-contained, checkable claims (opinions and predictions are left unchecked) and lets you edit or add claims before researching.
+- **Single-Claim Fast Path:** Use **Or check one claim** to skip extraction and check a single sentence immediately.
+- **Evidence-First Verdicts:** Generates 2–4 targeted searches per claim, fetches up to 6 Wikipedia articles in full, extracts verbatim excerpts, and enforces rule-based assessment checks (known evidence IDs only, no evidence ⇒ `Unverified`, sufficiency capped by independent sources).
+- **Syndication & Duplicate Merging:** Deduplicates tracking URLs and groups near-identical syndicated text so repeated copies aren't double-counted.
+- **Prompt-Injection Defense:** Treats retrieved content as untrusted plain text; instruction-like text is flagged and excluded from evidence.
+- **Markdown Export & Retry Resilience:** Export full evidence reports as Markdown, with per-claim retry and rate-limit countdowns that preserve already completed cards.
+- **Offline Demo Mode (`/?demo=1`):** Deterministic mock providers with a fictional town (*Riverton*) covering all four verdict states and failure injection—no API keys required.
 
-To deploy, import the repository into Vercel using the **Next.js** preset, the repository root, Node.js 24, and Fluid Compute. Keep the default install and build commands. Set these Production environment variables:
+---
 
-| Variable | Value |
-|---|---|
-| `CLAIMCHAIN_SEARCH_PROVIDER` | `wikipedia` |
-| `CLAIMCHAIN_LLM_PROVIDER` | `groq` |
-| `CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR` | `150` |
-| `GROQ_API_KEY` | Your Groq API key |
-| `WIKIMEDIA_CONTACT` | Your project contact URL or email |
+## Architecture
 
-After deploying, try **Or check one claim** with "Apollo 11 landed on the Moon on July 20, 1969." Confirm that the evidence report includes a sourced status and a verbatim excerpt. Then add the production URL to this README and the repository's Website field.
-
-## Quick start
-
-Use Node.js 24 and npm, matching the CI and deployment configuration.
-
-```bash
-npm ci
-npm run dev
-```
-
-Open [the local demo](http://localhost:3000/?demo=1) for a walkthrough without credentials. For live research, copy `.env.example` to `.env.local` and set the provider values above.
-
-## Live research
-
-| Setting (`.env.local`) | Purpose |
-|---|---|
-| `CLAIMCHAIN_SEARCH_PROVIDER=wikipedia` | Live search over English Wikipedia (free, no key). Each claim runs 2–4 searches, then the top 6 articles are fetched in full and excerpted. |
-| `CLAIMCHAIN_LLM_PROVIDER=groq` | Claim extraction (self-contained claims: "the mission" becomes "the Apollo 11 mission") and evidence assessment. |
-| `GROQ_API_KEY` | Server-side only; never sent to the browser or logged. |
-| `GROQ_MODEL` | Optional model override. |
-| `WIKIMEDIA_CONTACT` | Your email or project URL, sent in the User-Agent as Wikimedia's policy requires. **Without it Wikipedia allows ~10 requests/min — roughly one claim per minute.** With it, ~200/min. |
-| `CLAIMCHAIN_TRUST_PROXY` | `1` only behind a proxy you control; otherwise forwarding headers are ignored and callers share one rate-limit budget. |
-| `CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR` | Per-process ceiling on Groq calls (default 300). Separate serverless instances maintain separate counters. |
-
-ClaimChain paces Wikipedia requests (≤2 concurrent; time spent queued does not count as a timeout), waits out short `Retry-After` responses from Wikipedia and Groq, and caches Wikipedia responses for an hour. The model also writes up to 3 search queries per claim; if that fails, deterministic queries are used. If the AI extractor fails, the review screen normally shows claims split sentence by sentence. When the hourly AI budget is spent, the app offers the offline demo.
-
-Other conveniences: **Or check one claim** (skip extraction for a single sentence), "Last edited" dates and a **Check its cited sources** link on Wikipedia sources, and a countdown on rate-limited claims. If neither provider is configured, the app falls back to demo mode below — automated tests always use it.
-
-`npm run test:live` runs a few real claims end to end (needs `.env.local`; not part of `npm test`).
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Development server |
-| `npm test` | Unit, integration, UI, and end-to-end tests (Vitest; no network) |
-| `npm run typecheck` | `next typegen` + `tsc --noEmit` |
-| `npm run lint` | ESLint |
-| `npm run build` / `npm start` | Production build / server |
-| `npm run check` | typecheck + lint + test |
-
-## Demo mode (tests and offline use)
-
-Open `/?demo=1` on any deployment to use the mock providers. Fresh local setups also use them when both provider settings are unset:
-
-- **Claim extraction** uses a deterministic sentence splitter and classifier, not an LLM.
-- **Search** returns synthetic documents about **Riverton, a fictional town**. Every URL uses the reserved `.example` domain (RFC 2606) and does not resolve. Every source is badged "Synthetic demo source" in the UI and "SYNTHETIC DEMO FIXTURE" in exports.
-- **Assessment** uses pre-written stance annotations for fixture excerpts, then the same rule engine a live model would go through.
-
-The demo article yields one claim of each status, plus an opinion and a prediction that are left unselected:
-
-| Claim | Outcome | Why |
-|---|---|---|
-| East Branch Library opened in March 2023 | Supported (strong) | 3 independent lines of evidence; a syndicated press release is counted once; a tracking-URL duplicate is merged |
-| Halvorsen Bridge renovation completed under budget | Disputed (strong) | Audit and news report show an overrun; a blog with prompt-injection text is flagged and ignored |
-| Population grew 12% 2010–2020 | Mixed (moderate) | State estimate supports 12%; regional planners attribute part to annexation (~7% within original boundaries); one source is inaccessible |
-| First mayor in the state to put solar panels on a city hall | Unverified (low) | No source found — explicitly *not* evidence of falsity |
-
-**Demo controls** (on the claim review screen) can inject a rate limit, timeout, or single failed query into the next run, so failure states and per-claim retry can be shown.
-
-For a manual test, load the sample article and extract claims. Confirm the opinion and prediction are unchecked and the four factual claims produce the statuses above. Open one evidence excerpt, export the Markdown report, then inject a rate limit and retry that claim. Check that other completed claims remain visible.
-
-## How it works
-
-```
+```text
 paste text ─▶ /api/claims/extract ─▶ review & edit claims
                                          │ (per selected claim)
                                          ▼
                /api/research/search: 2–4 queries ─▶ SearchProvider ─▶ normalize
-               ─▶ canonical-URL dedupe ─▶ (optional SSRF-safe page fetch)
-               ─▶ verbatim excerpts ─▶ syndication grouping
+               ─▶ canonical-URL dedupe ─▶ SSRF-safe fetch ─▶ verbatim excerpts
+               ─▶ syndication grouping
                                          ▼
-               /api/claims/assess: model proposes stances & status
-               ─▶ rules enforce: known evidence IDs only, status consistent
-                  with cited evidence, no evidence ⇒ Unverified,
-                  sufficiency capped by independent lines of evidence
+               /api/claims/assess: LLM proposes stances & status
+               ─▶ rule engine enforces evidence IDs, consistency & sufficiency
                                          ▼
                          result cards ─▶ Markdown export
 ```
 
-Key modules: `lib/schemas/*` (zod contracts), `lib/providers/{llm,search}.ts` (swappable adapters), `lib/research/*` (queries, normalization, dedupe, excerpts, SSRF checks, assessment rules), `lib/report/markdown.ts`, `components/*`.
+**Core modules:** `lib/schemas/*` (Zod contracts), `lib/providers/{llm,search}.ts` (swappable adapters), `lib/research/*` (queries, normalization, dedupe, excerpts, SSRF checks, assessment rules), `lib/report/markdown.ts`, `components/*`.
 
-## Safety and privacy
+---
 
-- No persistence: pasted text and results live only in browser memory. Server logs record only an error's type.
-- Provider secrets would be server-side only; `.env.example` holds placeholders. No key names appear in the client bundle.
-- Retrieved text is untrusted data: rendered as plain text, never as HTML; instruction-like text is flagged and never used as evidence.
-- Server-side fetching (for live providers) blocks private/reserved/loopback IPs, revalidates every redirect, and caps time, size, and content type.
-- API routes are rate limited per client and cap request body size.
+## Quick Start
 
-## Known limitations
+Requires **Node.js 24** and **npm**.
 
-- Live search covers English Wikipedia only. It is strong on history, science, and well-known facts but weak on breaking news and viral posts from the last days or weeks; those often come back Unverified. A news search provider would close that gap (needs an API key).
-- Wikipedia articles are not independent of one another and can change; follow their cited references for anything important.
-- Statuses are proposed by an AI model and constrained by rules; read the excerpts before relying on one.
-- Extraction is sentence-level; compound sentences are flagged rather than split.
-- Syndication detection only catches near-identical text; sources not grouped are marked independence "unknown", not "independent".
-- `safeFetch` validates DNS before connecting but the HTTP client re-resolves, so DNS rebinding is not fully prevented.
-- The CSP allows inline scripts (no nonces, so the page shell can stay prerendered). The API rate limiter and AI budget are in-memory and per process.
+```bash
+git clone https://github.com/AdityaKrishnamurthy/ClaimChain.git
+cd ClaimChain
+npm ci
+npm run dev
+```
+
+- **Offline demo (no keys needed):** Open `http://localhost:3000/?demo=1`
+- **Live research:** Copy `.env.example` to `.env.local` and configure the environment variables below.
+
+---
+
+## Environment Variables
+
+| Variable | Value / Purpose |
+|---|---|
+| `CLAIMCHAIN_SEARCH_PROVIDER` | `wikipedia` (free, no key) or `mock` (offline demo) |
+| `CLAIMCHAIN_LLM_PROVIDER` | `groq` (requires `GROQ_API_KEY`) or `mock` |
+| `GROQ_API_KEY` | Server-side Groq API key (never exposed to browser) |
+| `GROQ_MODEL` | Optional model override (default: `openai/gpt-oss-120b`) |
+| `WIKIMEDIA_CONTACT` | Email or project URL for Wikimedia User-Agent (~200 req/min vs ~10 req/min) |
+| `CLAIMCHAIN_MAX_LLM_CALLS_PER_HOUR` | Per-process hourly cap on Groq calls (recommended: `150` in prod) |
+| `CLAIMCHAIN_TRUST_PROXY` | Set to `1` only behind a trusted proxy that overwrites `X-Forwarded-For` |
+
+---
+
+## Deployment
+
+Hosted on **Vercel Hobby** (Next.js preset, repo root, Node.js 24, Fluid Compute).
+
+1. Import the repository into Vercel with default install and build commands.
+2. Add the environment variables above under **Production**.
+3. Deploy and verify with **Or check one claim**: `"Apollo 11 landed on the Moon on July 20, 1969."`
+
+---
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start local development server |
+| `npm test` | Run unit, integration, UI & E2E tests (Vitest, offline) |
+| `npm run typecheck` | Run `next typegen` + `tsc --noEmit` |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Create production build |
+| `npm run check` | Run typecheck, lint, and tests |
+| `npm run eval` | Run the 100-claim FEVER evaluation benchmark |
+| `npm run test:live` | Run live end-to-end checks (requires `.env.local`) |
+
+---
+
+## Safety & Privacy
+
+- **Zero persistence:** Pasted text and results stay in browser memory only.
+- **Server-only secrets:** API keys are never bundled or logged.
+- **SSRF-safe fetching:** Blocks private, loopback, and reserved IPs; revalidates redirects; enforces timeouts, size limits, and content-type checks.
+- **Rate limiting:** Per-client API rate limits, body-size caps, and an hourly LLM call ceiling. When the budget is reached, the UI offers the offline demo.
+
+---
+
+## Known Limitations
+
+- **English Wikipedia only (live search):** Strong on history, science, and established facts; weaker on breaking news or recent viral claims (which often return `Unverified`). The `SearchProvider` adapter is swappable for adding a news/web search API later.
+- **Source independence:** Wikipedia articles can reference each other and change over time; follow cited references for critical verification.
+- **Sentence-level extraction:** Compound sentences are flagged rather than split automatically.
+- **Rule-constrained LLM:** Statuses are proposed by an AI model and validated by rules—always inspect the verbatim excerpts.
+
+---
 
 ## Evaluation
 
-The FEVER benchmark contains 100 labelled claims and reports verdict agreement, false-Supported rate, and evidence and latency metrics. Live results are pending the first credentialed run. [Evaluation instructions and limits](docs/evaluation.md)
+Includes a 100-claim FEVER-based labelled benchmark reporting verdict agreement, false-Supported rate, evidence coverage, and latency. See [docs/evaluation.md](docs/evaluation.md) for instructions and methodology.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
