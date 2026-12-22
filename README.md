@@ -14,6 +14,28 @@
 
 ---
 
+## Try It Out
+
+### 1. Live single-claim check
+Open the [live app](https://claim-chain-ashen.vercel.app/), click **Or check one claim**, and paste any of these:
+
+| Example claim | What you'll see |
+|---|---|
+| `Apollo 11 landed on the Moon on July 20, 1969.` | **Supported** — verbatim Wikipedia excerpts with links |
+| `The Great Wall of China is visible from the Moon with the naked eye.` | **Disputed** — excerpts refuting the common myth |
+| `Water boils at 100°C at sea level.` | **Supported** — standard scientific reference excerpts |
+| `The Eiffel Tower was originally built for the 1889 World's Fair in Paris.` | **Supported** — historical Wikipedia citations |
+
+### 2. Multi-claim article walkthrough (offline demo)
+Open [`/?demo=1`](https://claim-chain-ashen.vercel.app/?demo=1), load the **sample article**, and click **Extract claims**. The opinion and prediction stay unchecked, and researching the four factual claims demonstrates every verdict state:
+
+- **Supported** — East Branch Library opened in March 2023 *(duplicate & syndicated sources merged)*
+- **Disputed** — Halvorsen Bridge renovation completed under budget *(prompt-injection text flagged and ignored)*
+- **Mixed** — Population grew 12% 2010–2020 *(conflicting baseline estimates)*
+- **Unverified** — First mayor in the state to put solar panels on a city hall *(no source found ≠ false)*
+
+---
+
 ## Key Features
 
 - **Claim Extraction & Review:** Splits pasted text into self-contained, checkable claims (opinions and predictions are left unchecked) and lets you edit or add claims before researching.
