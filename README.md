@@ -10,7 +10,7 @@ It is a research aid, not an authority. Statuses describe *the sources reviewed*
 
 ## Hosted demo
 
-The live URL and walkthrough GIF will be added after deployment.
+Live demo: **https://claim-chain-ashen.vercel.app/**
 
 <!-- Walkthrough placeholder: paste text, extract and review claims, research, then show verdicts and source excerpts. -->
 
